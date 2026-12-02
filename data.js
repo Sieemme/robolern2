@@ -18,6 +18,7 @@ const TOPICS = [
   { id: 'hydro', name: 'Hydraulische Antriebe & Greiferantriebe', art: 'greifer', desc: '2.3.2 / 2.3.3 · große Kräfte · Explosionsgefahr · Sauggreifer & Mehrfinger' },
   { id: 'ks', name: 'Koordinatensysteme: Grundbegriffe', art: 'rk', desc: '2.4 · kartesisch · raumfest & körperfest · die KS in der Arbeitszelle' },
   { id: 'ks2', name: 'Die Koordinatensysteme im Detail', art: 'ks', desc: 'Welt, Roboterbasis, Flansch, Werkzeug, Werkstück · Koordinatentransformation' },
+  { id: 'trafo', name: 'Koordinatentransformation rechnen', art: 'ktrafo', desc: '2.4 · Tafel: 2. Beispiel · RB-KS verschoben + um Z gedreht · cos/sin · TR auf DEG' },
   { id: 'steuer', name: 'Robotersteuerung: Aufbau', art: 'steuer', desc: '2.5 · PHG, PC, Bedienfeld · zentrale Informationsverarbeitung · Ein-/Ausgänge' },
   { id: 'bew', name: 'Aufgaben der Steuerung & Bewegungsarten', art: 'ptpcp', desc: 'PTP und CP · Interpolation · Linearinterpolation mit Hilfspunkten' },
   { id: 'bahn', name: 'Werkzeugorientierung & Bahnverschleifen', art: 'schleif', desc: 'Haupt- und Handachsen · Überschleifen und seine Vorteile' },
@@ -137,6 +138,23 @@ const CARDS = [
   { id: 'kd17', topic: 'ks2', t: 'cat', q: 'Welche Aussage gehört zu welchem KS?', cats: ['Welt-KS', 'Flansch-KS', 'Werkzeug-KS'], items: [['Ursprung: bestimmter Punkt der Arbeitszelle', 0], ['Z-Achse senkrecht nach oben', 0], ['Achsen durch das Bohrbild festgelegt', 1], ['Z-Achse kommt aus dem Flansch heraus', 1], ['Ursprung = TCP', 2], ['Z-Achse = Werkzeugstoßrichtung', 2]] },
   { id: 'kd18', topic: 'ks2', t: 'type', q: 'Werkstückbasis-KS: Ursprung = charakteristischer Punkt eines Tisches oder einer …', ans: [['Spannplatte']] },
 
+  // ───────────── 2.4 Koordinatentransformation rechnen (Tafel: 2. Beispiel) ─────────────
+  { id: 'kt1', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', art: 'ktrafo', q: 'Tafel, 2. Beispiel: Das RB-KS ist gegenüber dem Welt-KS um 5 (X) und 2,5 (Y) verschoben und um 20° um die Z-Achse gedreht.<br>Geg.: X<sub>RB,P</sub> = 2; Y<sub>RB,P</sub> = 2,5; Z<sub>RB,P</sub> = 5.<br>Berechne <b>X<sub>WE,P</sub></b>.', ans: 6.024, x: 'X<sub>WE,P</sub> = cos 20° · X<sub>RB,P</sub> − sin 20° · Y<sub>RB,P</sub> + 5<br>= 0,9397 · 2 − 0,3420 · 2,5 + 5 = 1,879 − 0,855 + 5 = <b>6,024</b>' },
+  { id: 'kt2', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', art: 'ktrafo', q: 'Tafel, 2. Beispiel: Das RB-KS ist gegenüber dem Welt-KS um 5 (X) und 2,5 (Y) verschoben und um 20° um die Z-Achse gedreht.<br>Geg.: X<sub>RB,P</sub> = 2; Y<sub>RB,P</sub> = 2,5; Z<sub>RB,P</sub> = 5.<br>Berechne <b>Y<sub>WE,P</sub></b>.', ans: 5.533, x: 'Y<sub>WE,P</sub> = sin 20° · X<sub>RB,P</sub> + cos 20° · Y<sub>RB,P</sub> + 2,5<br>= 0,3420 · 2 + 0,9397 · 2,5 + 2,5 = 0,684 + 2,349 + 2,5 = <b>5,533</b>' },
+  { id: 'kt3', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', q: 'Tafel, 2. Beispiel: Das RB-KS ist gegenüber dem Welt-KS um 5 (X) und 2,5 (Y) verschoben und um 20° um die Z-Achse gedreht.<br>Geg.: X<sub>RB,P</sub> = 2; Y<sub>RB,P</sub> = 2,5; Z<sub>RB,P</sub> = 5.<br>Wie groß ist <b>Z<sub>WE,P</sub></b>?', ans: 5, x: '<b>Kein Versatz in Z-Richtung</b>, und gedreht wird um die Z-Achse → Z<sub>WE,P</sub> = Z<sub>RB,P</sub> = <b>5</b>' },
+  { id: 'kt4', topic: 'trafo', t: 'cloze', q: 'Tafel (Verschiebung 5 | 2,5, Drehung 20°): X<sub>WE,P</sub> = ___', o: ['cos 20° · X<sub>RB,P</sub> − sin 20° · Y<sub>RB,P</sub> + 5', 'cos 20° · X<sub>RB,P</sub> + sin 20° · Y<sub>RB,P</sub> + 5', 'sin 20° · X<sub>RB,P</sub> − cos 20° · Y<sub>RB,P</sub> + 5', 'cos 20° · X<sub>RB,P</sub> − sin 20° · Y<sub>RB,P</sub> + 2,5'], c: 0, x: 'X-Zeile: <b>cos … minus sin …</b>, dann + 5 (Versatz in X-Richtung).' },
+  { id: 'kt5', topic: 'trafo', t: 'cloze', q: 'Tafel (Verschiebung 5 | 2,5, Drehung 20°): Y<sub>WE,P</sub> = ___', o: ['sin 20° · X<sub>RB,P</sub> + cos 20° · Y<sub>RB,P</sub> + 2,5', 'sin 20° · X<sub>RB,P</sub> − cos 20° · Y<sub>RB,P</sub> + 2,5', 'cos 20° · X<sub>RB,P</sub> + sin 20° · Y<sub>RB,P</sub> + 2,5', 'sin 20° · X<sub>RB,P</sub> + cos 20° · Y<sub>RB,P</sub> + 5'], c: 0, x: 'Y-Zeile: <b>sin … plus cos …</b>, dann + 2,5 (Versatz in Y-Richtung).' },
+  { id: 'kt6', topic: 'trafo', t: 'mc', q: 'Warum gilt im Tafelbeispiel <b>Z<sub>WE,P</sub> = Z<sub>RB,P</sub></b>?', o: ['kein Versatz in Z-Richtung und die Drehung erfolgt um die Z-Achse', 'weil Z-Koordinaten bei einem Industrieroboter grundsätzlich immer null sind', 'weil das Roboterbasis-KS um die X-Achse und nicht um die Z-Achse gedreht ist', 'weil man die Z-Koordinate vorher immer mit cos 20° multiplizieren muss'], c: 0 },
+  { id: 'kt7', topic: 'trafo', t: 'tf', q: 'Für die Koordinatentransformation muss der Taschenrechner auf <b>RAD</b> stehen.', c: false, x: 'Auf <b>DEG</b> (Grad) – der Winkel ist in Grad angegeben (20°). Test: sin 30 = 0,5. Im RAD-Modus wäre cos 20 = 0,408.' },
+  { id: 'kt8', topic: 'trafo', t: 'match', q: 'Tafel, 2. Beispiel: Was bedeutet was?', pairs: [['X<sub>WE,P</sub>', 'X-Koordinate von P im Welt-KS'], ['X<sub>RB,P</sub>', 'X-Koordinate von P im Roboterbasis-KS'], ['+ 5 und + 2,5', 'Verschiebung des RB-Ursprungs'], ['20°', 'Drehung um die Z-Achse']] },
+  { id: 'kt9', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', art: ['ktrafo', { x: 3, y: 1 }], q: 'Wie an der Tafel (verschoben um 5 | 2,5, gedreht um 20°), aber P liegt bei X<sub>RB,P</sub> = 3; Y<sub>RB,P</sub> = 1.<br>Berechne <b>X<sub>WE,P</sub></b>.', ans: 7.477, x: 'X<sub>WE,P</sub> = 0,9397 · 3 − 0,3420 · 1 + 5 = 2,819 − 0,342 + 5 = <b>7,477</b>' },
+  { id: 'kt10', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', art: ['ktrafo', { x: 3, y: 1 }], q: 'Wie an der Tafel (verschoben um 5 | 2,5, gedreht um 20°), aber P liegt bei X<sub>RB,P</sub> = 3; Y<sub>RB,P</sub> = 1.<br>Berechne <b>Y<sub>WE,P</sub></b>.', ans: 4.466, x: 'Y<sub>WE,P</sub> = 0,3420 · 3 + 0,9397 · 1 + 2,5 = 1,026 + 0,940 + 2,5 = <b>4,466</b>' },
+  { id: 'kt11', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', art: ['ktrafo', { phi: 0, a: 4, b: 1.5, x: 2, y: 3 }], q: 'Das RB-KS ist um 4 (X) und 1,5 (Y) verschoben, aber <b>nicht gedreht</b> (0°). P: X<sub>RB,P</sub> = 2; Y<sub>RB,P</sub> = 3.<br>Berechne <b>X<sub>WE,P</sub></b>.', ans: 6, x: 'cos 0° = 1, sin 0° = 0 → X<sub>WE,P</sub> = 1 · 2 − 0 · 3 + 4 = <b>6</b> – ohne Drehung einfach verschieben.' },
+  { id: 'kt12', topic: 'trafo', t: 'num', dec: true, tol: 0.0006, unit: '', q: 'Taschenrechner-Check (auf DEG!): <b>cos 20°</b> = ? (4 Nachkommastellen)', ans: 0.9397, x: 'cos 20° = <b>0,9397</b> · sin 20° = 0,3420. Kommt 0,4081 heraus, steht der TR auf RAD.' },
+  { id: 'kt13', topic: 'trafo', t: 'tf', art: ['ktrafo', { step: 3 }], q: 'In der Formel für X<sub>WE,P</sub> steht ein <b>Minus</b>, weil die Y<sub>RB</sub>-Achse schräg nach links oben zeigt.', c: true, x: 'Wer entlang Y<sub>RB</sub> geht, kommt ein Stück nach <b>links</b>: − sin 20° · Y<sub>RB,P</sub>.' },
+  { id: 'kt14', topic: 'trafo', t: 'multi', q: 'Was braucht man, um P vom Roboterbasis-KS ins Welt-KS umzurechnen?', items: [['Koordinaten von P im RB-KS', true], ['Verschiebung des RB-Ursprungs (Tafel: 5 und 2,5)', true], ['Drehwinkel um die Z-Achse (Tafel: 20°)', true], ['Drehzahl der Roboterachsen', false], ['Übersetzung des Getriebes', false]] },
+  { id: 'kt15', topic: 'trafo', t: 'mc', art: 'ktrafo', q: 'Tafelbeispiel: Wo liegt der <b>Ursprung des Roboterbasis-KS</b> im Welt-KS?', o: ['bei X = 5 und Y = 2,5', 'bei X = 2 und Y = 2,5', 'bei X = 2,5 und Y = 5', 'im Ursprung des Welt-KS'], c: 0 },
+
   // ───────────── 2.5 Robotersteuerung: Aufbau ─────────────
   { id: 'st1', topic: 'steuer', t: 'type', art: ['steuer', { ask: 3 }], q: 'Wie heißt der markierte Block in der Mitte der Robotersteuerung?', ans: [['zentrale Informationsverarbeitung', 'Informationsverarbeitung']] },
   { id: 'st2', topic: 'steuer', t: 'type', q: 'Wofür steht <b>PHG</b>?', ans: [['Programmierhandgerät', 'Programmier-Handgerät']] },
@@ -221,6 +239,7 @@ const FACTS = [
 ];
 
 const TIPS = [
+  'KS umrechnen wie an der Tafel: <b>X: cos … − sin …</b>, <b>Y: sin … + cos …</b>, dann die Verschiebung addieren. Und den Taschenrechner auf <b>DEG</b> stellen!',
   'Das Harmonic-Drive-Getriebe wurde für das <b>Mondauto</b> entwickelt – klein, leicht und trotzdem große Übersetzung.',
   'Merksatz Übersetzung: <b>i = n<sub>Antrieb</sub> / n<sub>Abtrieb</sub></b>. Steht die große Zahl vorne (100 : 1), geht es <b>ins Langsame</b>.',
   '3000 1/min klingt viel – sind aber „nur“ <b>50 Umdrehungen pro Sekunde</b>. Der Roboterarm macht 0,5 1/s → i = 100 : 1.',
@@ -352,6 +371,16 @@ const FADEN = [
 // ───────────── Spickzettel = deine Mitschrift, sauber abgetippt ─────────────
 const ms = s => `<div class="ms">${s}</div>`;      // handschriftlicher Wortlaut
 const ex = s => `<div class="ex">💡 ${s}</div>`;   // Erklärung / Ergänzung
+const KA_TOPICS = ['ks', 'ks2', 'trafo'];   // Tafel: KA – Stoff Kap. 2.4
+const TF_FORMEL = '<div class="formel kt-f">X<sub>WE,P</sub> = cos φ · X<sub>RB,P</sub> − sin φ · Y<sub>RB,P</sub> + Δx<br>Y<sub>WE,P</sub> = sin φ · X<sub>RB,P</sub> + cos φ · Y<sub>RB,P</sub> + Δy<br>Z<sub>WE,P</sub> = Z<sub>RB,P</sub></div><p class="muted" style="font-size:.82rem;margin:4px 2px 0">φ = Drehwinkel um die Z-Achse (Tafel: 20°) · Δx, Δy = Lage des RB-Ursprungs im Welt-KS (Tafel: 5 und 2,5)</p>';
+// Schritt-für-Schritt-Erklärung zum Tafelbeispiel (Skizze: Art.svg('ktrafo', { step }))
+const KT_STEPS = [
+  { t: 'Ausgangslage', h: 'Zwei KS: das <b>Welt-KS</b> (Index WE) und das <span class="kt-c-rb">Roboterbasis-KS</span> (Index RB). Das RB-KS ist gegenüber dem Welt-KS <b>verschoben</b> und <b>um die Z-Achse gedreht</b> – wie in der Mitschrift.<br>Von P kennt man die RB-Koordinaten: X<sub>RB,P</sub> = 2, Y<sub>RB,P</sub> = 2,5. Gesucht: Wo liegt P im Welt-KS?' },
+  { t: '① Verschiebung', h: 'Der <span class="kt-c-v">Ursprung des RB-KS</span> liegt im Welt-KS bei <b>X = 5</b> und <b>Y = 2,5</b>. Diese Werte kommen am Ende jeder Zeile dazu: <b>+ 5</b> bei X, <b>+ 2,5</b> bei Y.' },
+  { t: '② 2 Einheiten entlang X<sub>RB</sub>', h: 'Vom RB-Ursprung gehst du <span class="kt-c-x">2 Einheiten entlang der X<sub>RB</sub>-Achse</span>. Die Achse ist um 20° gedreht, also zerfällt der Weg:<br>→ nach rechts: <b>cos 20° · 2 = 1,879</b><br>↑ nach oben: <b>sin 20° · 2 = 0,684</b>' },
+  { t: '③ 2,5 Einheiten entlang Y<sub>RB</sub>', h: 'Dann <span class="kt-c-y">2,5 Einheiten parallel zur Y<sub>RB</sub>-Achse</span>. Die zeigt schräg nach <b>links</b> oben!<br>← nach links: <b>− sin 20° · 2,5 = −0,855</b> → daher das <b>Minus</b> in der X-Formel<br>↑ nach oben: <b>cos 20° · 2,5 = 2,349</b>' },
+  { t: '④ Zusammenzählen', h: 'X<sub>WE,P</sub> = 1,879 − 0,855 + 5 = <b>6,024</b><br>Y<sub>WE,P</sub> = 0,684 + 2,349 + 2,5 = <b>5,533</b><br>Z<sub>WE,P</sub> = Z<sub>RB,P</sub> = <b>5</b> – kein Versatz in Z-Richtung, und die Drehung um Z ändert Z nicht.' },
+];
 const NOTES = [
   {
     id: 'grund', title: '2.3 Antriebe und Getriebe', art: 'motor', html: () => `
@@ -417,7 +446,31 @@ const NOTES = [
     ${ms(`<p><b>▸ <u>Werkstückbasiskoordinatensystem</u>: [[raumfest]]</b><br>Ursprung = [[charakteristischer Punkt]] eines [[Tisches]] oder einer [[Spannplatte]]</p>`)}
     ${ms(`<p><b>▸ <u>Werkstückkoordinatensystem</u>: [[raumfest]]</b><br>Ursprung = charakteristischer Punkt [[des Werkstücks]]</p>`)}
     <h3>Beispiele für Koordinatentransformation</h3>
-    ${ms(`<p>Man [[kennt die Koordinaten]] eines Punktes in [[einem Koordinatensystem]] und möchte die Koordinaten dieses Punktes in einem [[anderen Koordinatensystem berechnen]].</p>`)}`,
+    ${ms(`<p>Man [[kennt die Koordinaten]] eines Punktes in [[einem Koordinatensystem]] und möchte die Koordinaten dieses Punktes in einem [[anderen Koordinatensystem berechnen]].</p>`)}
+    ${ex('Das Rechenbeispiel von der Tafel (2. Beispiel) mit Schritt-für-Schritt-Erklärung steht auf der nächsten Seite: <b>„Koordinatentransformation – Rechenbeispiel“</b>.')}`,
+  },
+  {
+    id: 'ktrafo', title: '2.4 Koordinatentransformation – Rechenbeispiel (Tafel)', art: 'ktrafo', html: () => `
+    <div class="ka-box">📢 <b>Tafel:</b> KA – Stoff Kap. 2.4 · Hilfsmittel: TR (Taschenrechner)</div>
+    <h3>2. Beispiel</h3>
+    <figure>${Art.svg('ktrafo')}</figure>
+    ${ms(`<p>[[Kein Versatz in Z-Richtung]]!</p><p>Geg.: Punkt P; X<sub>RB,P</sub> = 2; Y<sub>RB,P</sub> = 2,5; Z<sub>RB,P</sub> = 5<br>Ges.: X<sub>WE,P</sub>; Y<sub>WE,P</sub>; Z<sub>WE,P</sub></p><p>Lösung: [[Z<sub>WE,P</sub> = Z<sub>RB,P</sub>]]<br>Z<sub>WE,P</sub> = <u><b>5</b></u></p><p>[[X<sub>WE,P</sub> = cos 20° · X<sub>RB,P</sub> − sin 20° · Y<sub>RB,P</sub> + 5]]<br>X<sub>WE,P</sub> = <u><b>6,024</b></u></p><p>[[Y<sub>WE,P</sub> = sin 20° · X<sub>RB,P</sub> + cos 20° · Y<sub>RB,P</sub> + 2,5]]<br>Y<sub>WE,P</sub> = <u><b>5,533</b></u></p>`)}
+    <h3>Was bedeuten die Bezeichnungen?</h3>
+    <table class="tbl"><tr><td><b>X<sub>WE,P</sub></b></td><td>X-Koordinate des Punktes P im <b>Welt</b>-KS</td></tr><tr><td><b>X<sub>RB,P</sub></b></td><td>X-Koordinate des Punktes P im <b>Roboterbasis</b>-KS</td></tr><tr><td><b>+ 5 · + 2,5</b></td><td>Verschiebung: Dort liegt der Ursprung des RB-KS im Welt-KS</td></tr><tr><td><b>20°</b></td><td>Drehung des RB-KS um die Z-Achse</td></tr><tr><td><b>⊙ Z</b></td><td>Die Z-Achsen kommen aus der Tafel heraus – beide sind parallel</td></tr></table>
+    ${ex('Das passt zur Mitschrift: Das Roboterbasis-KS ist gegenüber dem Welt-KS <b>verschoben</b> und <b>um die Z-Achse gedreht</b>. Die Koordinatentransformation rechnet einen Punkt aus dem einen KS ins andere um.')}
+    <h3>Schritt für Schritt erklärt</h3>
+    <div id="ktslot"></div>
+    <h3>Die Formeln allgemein</h3>
+    ${TF_FORMEL}
+    <ul class="rules"><li><b>Merkhilfe:</b> X-Zeile „cos … <b>minus</b> sin …“, Y-Zeile „sin … <b>plus</b> cos …“ – das Minus steht nur bei X.</li><li>Am Ende jeder Zeile die <b>Verschiebung</b> addieren: bei X den Versatz in X-Richtung, bei Y den in Y-Richtung.</li><li><b>Z</b> bleibt gleich, wenn es keinen Versatz in Z-Richtung gibt – eine Drehung um die Z-Achse ändert Z nicht.</li></ul>
+    <h3>Mit dem Taschenrechner</h3>
+    ${ex('TR auf <b>DEG</b> (Grad) stellen – nicht RAD! Test: sin 30 = 0,5. Im RAD-Modus kommt cos 20 = 0,408 heraus, und alles wird falsch.')}
+    <table class="tbl"><tr><td>cos 20°</td><td><b>0,9397</b></td></tr><tr><td>sin 20°</td><td><b>0,3420</b></td></tr></table>
+    <p class="formel kt-f">X<sub>WE,P</sub> = 0,9397 · 2 − 0,3420 · 2,5 + 5<br>= 1,879 − 0,855 + 5 = 6,024<br>Y<sub>WE,P</sub> = 0,3420 · 2 + 0,9397 · 2,5 + 2,5<br>= 0,684 + 2,349 + 2,5 = 5,533</p>
+    ${ex('<b>Probe</b> (freiwillig): Der Abstand von P zum RB-Ursprung bleibt gleich.<br>√(2² + 2,5²) = 3,20 und √(1,024² + 3,033²) = 3,20 ✓')}
+    <h3>Sonderfälle</h3>
+    <ul class="rules"><li><b>φ = 0°</b> (nur verschoben): cos 0° = 1, sin 0° = 0 → X<sub>WE,P</sub> = X<sub>RB,P</sub> + Δx und Y<sub>WE,P</sub> = Y<sub>RB,P</sub> + Δy</li><li><b>φ = 90°</b>: cos 90° = 0, sin 90° = 1 → X<sub>WE,P</sub> = −Y<sub>RB,P</sub> + Δx und Y<sub>WE,P</sub> = X<sub>RB,P</sub> + Δy</li></ul>
+    <button class="btn primary block" id="ktgo" style="margin-top:12px">📐 Jetzt selbst rechnen: KS umrechnen</button>`,
   },
   {
     id: 'steuer', title: '2.5 Robotersteuerung', art: 'steuer', html: () => `
@@ -503,4 +556,4 @@ const GLOSSAR = [
   ['zentrale Informationsverarbeitung', 'Herz der Robotersteuerung: Programmverwaltung, Koordinatentransformation, Bewegungen …'],
 ];
 
-const TOPIC_NOTE = { grund: 'grund', planet: 'planet', harmonic: 'harmonic', hydro: 'hydro', ks: 'ks', ks2: 'ks2', steuer: 'steuer', bew: 'bew', bahn: 'bahn', mix: 'fragen' };
+const TOPIC_NOTE = { grund: 'grund', planet: 'planet', harmonic: 'harmonic', hydro: 'hydro', ks: 'ks', ks2: 'ks2', trafo: 'ktrafo', steuer: 'steuer', bew: 'bew', bahn: 'bahn', mix: 'fragen' };

@@ -1,6 +1,7 @@
 'use strict';
 /* Spiele für RoboLern 2:
    Rechner  – Zufallsaufgaben zur Übersetzung (i = n An / n Ab, Einheiten, mehrstufig, Harmonic-Drive)
+   Trafo    – Koordinatentransformation wie an der Tafel (RB-KS → Welt-KS)
    Kreuz    – Kreuzworträtsel mit Fachbegriffen und Lösungswort */
 
 const Rechner = (() => {
@@ -101,18 +102,88 @@ const Rechner = (() => {
     return out;
   }
   // Eingabe auswerten: „100“, „100:1“, „i = 100 : 1“, „0,5“, „1.500“ (Tausenderpunkt), „50 1/s“
-  const num = t => {
-    if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
+  // dec = true: Punkt ist immer Dezimalpunkt („6.024“ = 6,024), sonst darf er Tausenderpunkt sein („1.500“)
+  const num = (t, dec) => {
+    if (!dec && /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
     return t ? Number(t.replace(',', '.')) : NaN;
   };
-  function parse(s) {
-    s = String(s).toLowerCase().replace(/\s+/g, '').replace(/^i=/, '').replace(/(1\/min|u\/min|1\/s|umdr\.?|umdrehungen?)$/, '');
+  function parse(s, dec) {
+    s = String(s).toLowerCase().replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/^i=/, '').replace(/(1\/min|u\/min|1\/s|umdr\.?|umdrehungen?)$/, '');
     if (!s) return NaN;
-    if (s.includes(':')) { const [a, b] = s.split(':').map(num); return b ? a / b : NaN; }
-    return num(s);
+    if (s.includes(':')) { const [a, b] = s.split(':').map(t => num(t, dec)); return b ? a / b : NaN; }
+    return num(s, dec);
   }
-  const check = (task, v) => Math.abs(v - task.ans) <= Math.max(1e-6, Math.abs(task.ans) * 0.01);
+  const check = (task, v) => Math.abs(v - task.ans) <= (task.tol != null ? task.tol : Math.max(1e-6, Math.abs(task.ans) * 0.01));
   return { round, parse, check, KINDS, ORDER, de };
+})();
+
+/* Trafo – Koordinatentransformation wie an der Tafel („2. Beispiel“).
+   Das Roboterbasis-KS (RB) ist gegenüber dem Welt-KS (WE) um Δx, Δy verschoben und um φ um die Z-Achse gedreht:
+     X_WE,P = cos φ · X_RB,P − sin φ · Y_RB,P + Δx
+     Y_WE,P = sin φ · X_RB,P + cos φ · Y_RB,P + Δy
+     Z_WE,P = Z_RB,P            (kein Versatz in Z-Richtung) */
+const Trafo = (() => {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const de = n => String(Math.round(n * 1000) / 1000).replace('.', ',').replace('-', '−');
+  const d4 = n => (Math.abs(n) < 5e-5 ? 0 : n).toFixed(4).replace('.', ',').replace('-', '−');
+  const par = n => n < 0 ? `(${de(n)})` : de(n);
+  const I = (k, s) => `${k}<sub>${s},P</sub>`;
+  const TOL = 0.011;
+  const calc = (phi, a, b, x, y, deg = true) => { const w = deg ? phi * Math.PI / 180 : phi, c = Math.cos(w), s = Math.sin(w); return [c * x - s * y + a, s * x + c * y + b]; };
+  const task = (kind, v) => { const [X, Y] = calc(v.phi, v.a, v.b, v.x, v.y); return { kind, ...v, X, Y, Z: v.z }; };
+  const TAFEL = () => task('tafel', { phi: 20, a: 5, b: 2.5, x: 2, y: 2.5, z: 5 });
+  const ANG = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60];
+  function make(kind = 'std') {
+    for (let n = 0; n < 80; n++) {
+      const v = { phi: kind === 'shift' ? 0 : kind === 'q90' ? 90 : pick(ANG), a: pick([2, 2.5, 3, 3.5, 4, 4.5, 5, 6]), b: pick([1, 1.5, 2, 2.5, 3, 3.5, 4]),
+        x: pick([1, 1.5, 2, 2.5, 3, 3.5, 4]), y: pick([0.5, 1, 1.5, 2, 2.5, 3]), z: pick([0.5, 1, 1.5, 2, 2.5, 3, 4, 5]) };
+      if (kind === 'neg') { if (Math.random() < .5) v.x = -pick([0.5, 1, 1.5, 2]); else v.y = -pick([0.5, 1, 1.5]); }
+      const t = task(kind, v);
+      const isTafel = v.phi === 20 && v.a === 5 && v.b === 2.5 && v.x === 2 && v.y === 2.5;
+      if (t.X > .3 && t.Y > .3 && !isTafel) return t;   // nur positive Ergebnisse (Handy-Ziffernblock hat oft kein Minus)
+    }
+    return TAFEL();
+  }
+  // Eine Runde: beim allerersten Mal startet sie mit dem Tafelbeispiel
+  function round(k = 5, withTafel = false) {
+    const kinds = mix(['std', 'std', 'neg', pick(['shift', 'q90']), 'std', 'std']), out = withTafel ? [TAFEL()] : [];
+    while (out.length < k) out.push(make(kinds[out.length % kinds.length]));
+    return out;
+  }
+  function text(t) {
+    const rot = t.phi ? `und um <b>${t.phi}°</b> um die Z-Achse gedreht` : 'aber <b>nicht gedreht</b> (0°)';
+    return `${t.kind === 'tafel' ? '<p><b>Das Beispiel von der Tafel:</b></p>' : ''}<p>Das Roboterbasis-KS ist gegenüber dem Welt-KS um <b>${de(t.a)}</b> in X<sub>WE</sub>-Richtung und <b>${de(t.b)}</b> in Y<sub>WE</sub>-Richtung verschoben ${rot}. Kein Versatz in Z-Richtung.</p>`
+      + `<p><b>Geg.:</b> Punkt P; ${I('X', 'RB')} = ${de(t.x)}; ${I('Y', 'RB')} = ${de(t.y)}; ${I('Z', 'RB')} = ${de(t.z)}<br><b>Ges.:</b> ${I('X', 'WE')}; ${I('Y', 'WE')}; ${I('Z', 'WE')}</p>`;
+  }
+  function sol(t) {
+    const w = t.phi * Math.PI / 180, c = Math.cos(w), s = Math.sin(w), p = t.phi + '°';
+    return `<div class="kt-sol"><p>${I('Z', 'WE')} = ${I('Z', 'RB')} = <b>${de(t.Z)}</b> (kein Versatz in Z-Richtung)</p>`
+      + `<p>Taschenrechner (DEG): cos ${p} = ${d4(c)} · sin ${p} = ${d4(s)}</p>`
+      + `<p>${I('X', 'WE')} = cos ${p} · ${I('X', 'RB')} − sin ${p} · ${I('Y', 'RB')} + ${de(t.a)}<br>= ${d4(c)} · ${par(t.x)} − ${d4(s)} · ${par(t.y)} + ${de(t.a)}<br>= ${de(c * t.x)} − ${par(s * t.y)} + ${de(t.a)} = <b>${de(t.X)}</b></p>`
+      + `<p>${I('Y', 'WE')} = sin ${p} · ${I('X', 'RB')} + cos ${p} · ${I('Y', 'RB')} + ${de(t.b)}<br>= ${d4(s)} · ${par(t.x)} + ${d4(c)} · ${par(t.y)} + ${de(t.b)}<br>= ${de(s * t.x)} + ${par(c * t.y)} + ${de(t.b)} = <b>${de(t.Y)}</b></p>`
+      + (t.phi === 0 ? '<p>Ohne Drehung: cos 0° = 1 und sin 0° = 0 → einfach nur verschieben.</p>' : t.phi === 90 ? '<p>Bei 90°: cos 90° = 0 und sin 90° = 1.</p>' : '') + '</div>';
+  }
+  const parse = v => { const s = String(v).trim().replace(/\s+/g, '').replace(/[−–]/g, '-').replace(',', '.'); return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN; };
+  const check = (t, k, v) => Math.abs(v - t[k]) <= TOL;
+  // Typische Fehler erkennen und gezielt erklären
+  const MSG = {
+    rad: () => '🧮 Dein Ergebnis passt zum Taschenrechner im <b>RAD</b>-Modus. Stell ihn auf <b>DEG</b> (Grad) um! Test: sin 30 = 0,5.',
+    vz: () => '➖ Vorzeichen! Nur in der X-Zeile steht ein Minus: <b>− sin φ · Y<sub>RB,P</sub></b>. In der Y-Zeile wird alles addiert.',
+    tausch: () => '🔁 sin und cos vertauscht? <b>X:</b> cos · X<sub>RB,P</sub> − sin · Y<sub>RB,P</sub> · <b>Y:</b> sin · X<sub>RB,P</sub> + cos · Y<sub>RB,P</sub>',
+    off: (t, k) => `↗️ Verschiebung vergessen: Am Ende kommt noch <b>+ ${de(k === 'X' ? t.a : t.b)}</b> dazu – die Lage des RB-Ursprungs im Welt-KS.`,
+    off2: () => '↔️ Falsche Verschiebung: Zu X gehört der Versatz in X-Richtung, zu Y der Versatz in Y-Richtung.',
+  };
+  function diag(t, k, v) {
+    if (k === 'Z') return 'Z: Es gibt <b>keinen Versatz in Z-Richtung</b>, und gedreht wird um die Z-Achse → Z<sub>WE,P</sub> = Z<sub>RB,P</sub>.';
+    const w = t.phi * Math.PI / 180, c = Math.cos(w), s = Math.sin(w), [rx, ry] = calc(t.phi, t.a, t.b, t.x, t.y, false);
+    const cand = k === 'X'
+      ? [[rx, 'rad'], [c * t.x + s * t.y + t.a, 'vz'], [s * t.x - c * t.y + t.a, 'tausch'], [s * t.x + c * t.y + t.a, 'tausch'], [c * t.x - s * t.y, 'off'], [c * t.x - s * t.y + t.b, 'off2']]
+      : [[ry, 'rad'], [-s * t.x + c * t.y + t.b, 'vz'], [s * t.x - c * t.y + t.b, 'vz'], [c * t.x + s * t.y + t.b, 'tausch'], [c * t.x - s * t.y + t.b, 'tausch'], [s * t.x + c * t.y, 'off'], [s * t.x + c * t.y + t.a, 'off2']];
+    const hit = cand.find(([val]) => Math.abs(val - t[k]) > .02 && Math.abs(v - val) <= TOL);
+    return hit ? MSG[hit[1]](t, k) : '';
+  }
+  return { round, make, text, sol, parse, check, diag, de, TAFEL, KINDS: ['std', 'neg', 'shift', 'q90'] };
 })();
 
 const Kreuz = (() => {

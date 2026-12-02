@@ -945,6 +945,51 @@ dl.gloss dd { margin: 2px 0 0; color: var(--muted); font-size: .92rem; padding-b
 .lab-sum { margin-top: 8px; }
 .note figure.wide::after, .sk-art:has(.wide2)::after { content: "← seitlich wischen →"; display: block; text-align: center; font-size: .72rem; color: var(--muted); margin-top: 4px; position: sticky; left: 0; }
 
+/* ───────────── Koordinatentransformation (Tafel „2. Beispiel“) ───────────── */
+.art .tsub { font-size: .72em; }
+.art .kt-gd { fill: var(--line2); }
+.art .kt-we { fill: none; stroke: var(--text); stroke-width: 1.7; stroke-linecap: round; }
+.art .kt-weh, .art .kt-wet { fill: var(--text); }
+.art .kt-rb { fill: none; stroke: var(--accent); stroke-width: 1.9; stroke-linecap: round; }
+.art .kt-rbh, .art .kt-rbt { fill: var(--accent); }
+.art .kt-tk { fill: none; stroke: var(--text); stroke-width: 1.4; }
+.art .kt-tk.kt-rb { stroke: var(--accent); }
+.art .kt-d { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.art .kt-ra { fill: none; stroke: var(--muted); stroke-width: 1; }
+.art .kt-ang { fill: none; stroke: var(--k6); stroke-width: 1.6; }
+.art .kt-angh, .art .kt-angt { fill: var(--k6); }
+.art .kt-v { fill: none; stroke: var(--k3); stroke-width: 2.4; stroke-linecap: round; }
+.art .kt-vh, .art .kt-vt { fill: var(--k3); }
+.art .kt-x, .art .kt-y { fill: none; stroke-width: 2.8; stroke-linecap: round; }
+.art .kt-x { stroke: var(--axx); } .art .kt-xh, .art .kt-xt { fill: var(--axx); }
+.art .kt-y { stroke: var(--axy); } .art .kt-yh, .art .kt-yt { fill: var(--axy); }
+.art .kt-cx, .art .kt-cy { fill: none; stroke-width: 1.5; stroke-dasharray: 3 2.5; }
+.art .kt-cx { stroke: var(--axx); } .art .kt-cy { stroke: var(--axy); }
+.art .kt-r { fill: none; stroke: var(--k3); stroke-width: 1.3; stroke-dasharray: 5 3; }
+.art .kt-p { fill: var(--text); }
+.art .kt-lab { paint-order: stroke; stroke: var(--card2); stroke-width: 3.2px; stroke-linejoin: round; }
+.ka-cta { margin-top: 12px; border: 1.5px solid color-mix(in srgb, var(--warn) 55%, var(--line2)); background: color-mix(in srgb, var(--warn) 9%, var(--card)); }
+.ka-cta .ka-e { font-size: 1.7rem; line-height: 1; flex: none; }
+.ka-cta .ka-off { background: none; border: 0; color: var(--muted); font-size: .78rem; text-decoration: underline; padding: 4px; flex: none; }
+.ka-box { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--warn) 12%, var(--card)); border: 1.5px solid color-mix(in srgb, var(--warn) 55%, var(--line2)); font-size: .92rem; margin: 4px 0 12px; }
+.kt-form { display: grid; gap: 8px; margin-top: 12px; }
+.kt-in { display: flex; align-items: center; gap: 10px; }
+.kt-in > span { flex: none; width: 86px; font-weight: 800; text-align: right; font-size: 1.05rem; }
+.kt-in .tinp { flex: 1; min-width: 0; text-align: center; }
+.kt-q p { margin: 6px 0; line-height: 1.5; }
+.kt-hint { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--warn-bg); font-size: .9rem; line-height: 1.45; }
+.kt-sol p { margin: 6px 0; } .kt-sol p:first-child { margin-top: 4px; }
+.kt-steps .kt-sh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.kt-steps .kt-dots { display: flex; gap: 5px; justify-content: center; margin: 10px 0 2px; }
+.kt-steps .kt-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line2); }
+.kt-steps .kt-dots i.on { background: var(--accent); }
+.kt-st { margin: 10px 0 12px; line-height: 1.55; font-size: .93rem; min-height: 6.2em; }
+.kt-f { text-align: left; font-size: .93rem; line-height: 2; font-weight: 700; }
+.kt-det { margin-top: 10px; }
+.kt-det summary { cursor: pointer; font-weight: 700; font-size: .9rem; }
+.kt-det .artbox { margin-top: 8px; }
+.kt-c-x { color: var(--axx); font-weight: 800; } .kt-c-y { color: var(--axy); font-weight: 800; } .kt-c-v { color: var(--k3); font-weight: 800; } .kt-c-rb { color: var(--accent); font-weight: 800; }
+
 </style>
 </head>
 <body>
@@ -1245,6 +1290,78 @@ const Art = (() => {
   };
 
   // ── Robotersteuerung: Blockschaltbild ──
+  // ── Koordinatentransformation (Tafel, „2. Beispiel“): RB-KS gegenüber dem WE-KS um (a | b) verschoben und um φ um die Z-Achse gedreht ──
+  //   o.phi, o.a, o.b = Lage des RB-KS · o.x, o.y = Punkt P im RB-KS
+  //   o.step: 0 Tafelbild · 1 Verschiebung · 2 entlang X_RB · 3 entlang Y_RB · 4 zusammenzählen · o.res = WE-Koordinaten von P zeigen
+  const dez = n => String(Math.round(n * 1000) / 1000).replace('.', ',').replace('-', '−');
+  const sub = (x, y, m, s, cls = 't10 tb', a = 'middle') => `<text x="${f(x)}" y="${f(y)}" text-anchor="${a}" class="${cls} kt-lab">${esc(m)}<tspan class="tsub" dy="3">${esc(s)}</tspan></text>`;
+  D.ktrafo = (o) => {
+    const phi = o.phi ?? 20, a = o.a ?? 5, b = o.b ?? 2.5, xr = o.x ?? 2, yr = o.y ?? 2.5, step = o.step || 0;
+    const w = phi * Math.PI / 180, c = Math.cos(w), sn = Math.sin(w), ex = [c, sn], ey = [-sn, c];
+    const we = (u, v) => [a + c * u - sn * v, b + sn * u + c * v];          // RB → WE
+    const lx = Math.max(xr, 0) + 1.5, ly = Math.max(yr, 0) + 1.2, P = we(xr, yr), T1 = we(xr, 0);
+    const pts = [[0, 0], [a, b], we(lx, 0), we(0, ly), P, we(Math.min(xr, 0) - .5, 0), we(0, Math.min(yr, 0) - .5), [a + 2.3, b]];
+    const x0 = Math.min(...pts.map(p => p[0])) - 1, x1 = Math.max(...pts.map(p => p[0])) + .75;
+    const y0 = Math.min(...pts.map(p => p[1])) - 1.3, y1 = Math.max(...pts.map(p => p[1])) + .6;
+    const W = 340, m = 12, k = Math.min(46, (W - 2 * m) / (x1 - x0)), H = Math.round((y1 - y0) * k + 2 * m);
+    const X = u => m + (u - x0) * k, Y = v => m + (y1 - v) * k;
+    const L = (p, q, cls) => `<path class="${cls}" d="M${f(X(p[0]))},${f(Y(p[1]))}L${f(X(q[0]))},${f(Y(q[1]))}"/>`;
+    const A = (p, q, cls, len = 7) => arrow(X(p[0]), Y(p[1]), X(q[0]), Y(q[1]), cls, cls + 'h', len);
+    const lab = (p, dx, dy, s, cls = 't9 tb', an = 'middle') => T(X(p[0]) + dx, Y(p[1]) + dy, s, cls + ' kt-lab', an);
+    let s = '';
+    // Punktraster wie an der Tafel
+    for (let u = Math.ceil(x0); u <= x1; u++) for (let v = Math.ceil(y0); v <= y1; v++) s += `<circle class="kt-gd" cx="${f(X(u))}" cy="${f(Y(v))}" r="1.1"/>`;
+    // Hilfslinien und Bemaßung der Verschiebung
+    const dU = a * .42, hv = step === 1 ? ' kt-vt' : '';
+    s += L([dU - .25, b], [a + 2.3, b], 'kt-d') + L([a, b], [a, -.95], 'kt-d') + L([0, 0], [0, -.95], 'kt-d');
+    s += arrow2(X(0), Y(-.8), X(a), Y(-.8)) + T(X(a / 2), Y(-.8) + 13, dez(a), 't10 tb' + hv);
+    s += arrow2(X(dU), Y(0), X(dU), Y(b)) + T(X(dU) - 5, Y(b / 2) + 4, dez(b), 't10 tb kt-lab' + hv, 'end');
+    // Welt-KS
+    const xt = x1 - .3, yt = y1 - .2;
+    s += A([0, 0], [xt, 0], 'kt-we') + A([0, 0], [0, yt], 'kt-we');
+    s += sub(X(xt) - 2, Y(0) - 8, 'X', 'WE', 't10 tb kt-wet', 'end') + sub(X(0) - 8, Y(yt) + 8, 'Y', 'WE', 't10 tb kt-wet', 'end');
+    s += `<path class="kt-tk" d="M${f(X(1))},${f(Y(0) - 4)}v8M${f(X(0) - 4)},${f(Y(1))}h8"/>` + T(X(1), Y(0) + 15, '1', 't9 tb') + T(X(0) - 7, Y(1) + 3.5, '1', 't9 tb', 'end');
+    s += outOf(X(0), Y(0), 5.5, 'z') + sub(X(0) - 9, Y(0) + 4, 'Z', 'WE', 't10 tb kt-wet', 'end');
+    // Roboterbasis-KS (verschoben + gedreht)
+    const tx = we(lx, 0), ty = we(0, ly), t1 = we(1, 0), t2 = we(0, 1);
+    const tick = (p, d) => L([p[0] - d[0] * .13, p[1] - d[1] * .13], [p[0] + d[0] * .13, p[1] + d[1] * .13], 'kt-tk kt-rb');
+    s += A([a, b], tx, 'kt-rb') + A([a, b], ty, 'kt-rb') + tick(t1, ey) + tick(t2, ex);
+    s += sub(X(tx[0]) + ex[0] * 13, Y(tx[1]) - ex[1] * 13 + 4, 'X', 'RB', 't10 tb kt-rbt') + sub(X(ty[0]) + ey[0] * 13 - 2, Y(ty[1]) - ey[1] * 13 + 2, 'Y', 'RB', 't10 tb kt-rbt');
+    s += lab([t1[0] + ey[0] * .36, t1[1] + ey[1] * .36], 0, 3.5, '1', 't9 tb kt-rbt') + lab([t2[0] - ex[0] * .36, t2[1] - ex[1] * .36], 0, 3.5, '1', 't9 tb kt-rbt');
+    s += outOf(X(a), Y(b), 5.5, 'z') + sub(X(a) - 8, Y(b) + 17, 'Z', 'RB', 't10 tb kt-wet', 'end');
+    // Drehwinkel φ
+    if (phi) {
+      const R = 1.05 * k, cx = X(a), cy = Y(b), ax = cx + R * c, ay = cy - R * sn;
+      s += `<path class="kt-ang" d="M${f(cx + R)},${f(cy)}A${f(R)},${f(R)} 0 0 0 ${f(ax)},${f(ay)}"/>` + ah(ax, ay, Math.atan2(-c, -sn), 'kt-angh', 6, 3);
+      s += T(cx + (R + 7) * Math.cos(w / 2), cy - (R + 7) * Math.sin(w / 2) + 4, phi + '°', 't10 tb kt-angt kt-lab', 'start');
+    }
+    // P mit Loten auf die RB-Achsen (Tafelbild)
+    if (step < 2) {
+      s += L(P, T1, 'kt-d') + L(P, we(0, yr), 'kt-d');
+      const d = .22, sx = xr >= 0 ? -1 : 1, sy = yr >= 0 ? 1 : -1;
+      const q1 = [T1[0] + sx * ex[0] * d, T1[1] + sx * ex[1] * d], q2 = [q1[0] + sy * ey[0] * d, q1[1] + sy * ey[1] * d], q3 = [T1[0] + sy * ey[0] * d, T1[1] + sy * ey[1] * d];
+      s += `<path class="kt-ra" d="M${f(X(q1[0]))},${f(Y(q1[1]))}L${f(X(q2[0]))},${f(Y(q2[1]))}L${f(X(q3[0]))},${f(Y(q3[1]))}"/>`;
+    }
+    // Schritt für Schritt: ① Verschiebung · ② entlang X_RB · ③ entlang Y_RB · ④ Ergebnis
+    if (step >= 1) s += A([0, 0], [a, b], 'kt-v', 8);
+    if (step >= 2) {
+      const H1 = [T1[0], b];
+      s += L([a, b], H1, 'kt-cx') + L(H1, T1, 'kt-cx') + A([a, b], T1, 'kt-x', 8);
+      if (step === 2) s += lab([(a + T1[0]) / 2, b], 0, 13, dez(c * xr), 't9 tb kt-xt') + lab([T1[0], (b + T1[1]) / 2], 5, 3.5, dez(sn * xr), 't9 tb kt-xt', 'start');
+    }
+    if (step >= 3) {
+      const H2 = [P[0], T1[1]];
+      s += L(T1, H2, 'kt-cy') + L(H2, P, 'kt-cy') + A(T1, P, 'kt-y', 8);
+      if (step === 3) s += lab([(T1[0] + P[0]) / 2, T1[1]], 0, -5, dez(-sn * yr), 't9 tb kt-yt') + lab([P[0], (T1[1] + P[1]) / 2], -5, 3.5, dez(c * yr), 't9 tb kt-yt', 'end');
+    }
+    if (step === 4 || o.res) {
+      s += L(P, [P[0], 0], 'kt-r') + L(P, [0, P[1]], 'kt-r');
+      s += lab([P[0], 0], 0, 14, dez(P[0]), 't10 tb kt-vt') + lab([0, P[1]], -7, 3.5, dez(P[1]), 't10 tb kt-vt', 'end');
+    }
+    s += `<circle class="kt-p" cx="${f(X(P[0]))}" cy="${f(Y(P[1]))}" r="3.6"/>` + lab(P, 7, -6, 'P', 't12 tb', 'start');
+    return svg(W, H, s, 'kt');
+  };
+
   D.steuer = (o) => {
     const B = (i, x, y, w, h, txt, ex) => {
       let g = `<rect class="blk" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>`;
@@ -1408,6 +1525,7 @@ const TOPICS = [
   { id: 'hydro', name: 'Hydraulische Antriebe & Greiferantriebe', art: 'greifer', desc: '2.3.2 / 2.3.3 · große Kräfte · Explosionsgefahr · Sauggreifer & Mehrfinger' },
   { id: 'ks', name: 'Koordinatensysteme: Grundbegriffe', art: 'rk', desc: '2.4 · kartesisch · raumfest & körperfest · die KS in der Arbeitszelle' },
   { id: 'ks2', name: 'Die Koordinatensysteme im Detail', art: 'ks', desc: 'Welt, Roboterbasis, Flansch, Werkzeug, Werkstück · Koordinatentransformation' },
+  { id: 'trafo', name: 'Koordinatentransformation rechnen', art: 'ktrafo', desc: '2.4 · Tafel: 2. Beispiel · RB-KS verschoben + um Z gedreht · cos/sin · TR auf DEG' },
   { id: 'steuer', name: 'Robotersteuerung: Aufbau', art: 'steuer', desc: '2.5 · PHG, PC, Bedienfeld · zentrale Informationsverarbeitung · Ein-/Ausgänge' },
   { id: 'bew', name: 'Aufgaben der Steuerung & Bewegungsarten', art: 'ptpcp', desc: 'PTP und CP · Interpolation · Linearinterpolation mit Hilfspunkten' },
   { id: 'bahn', name: 'Werkzeugorientierung & Bahnverschleifen', art: 'schleif', desc: 'Haupt- und Handachsen · Überschleifen und seine Vorteile' },
@@ -1527,6 +1645,23 @@ const CARDS = [
   { id: 'kd17', topic: 'ks2', t: 'cat', q: 'Welche Aussage gehört zu welchem KS?', cats: ['Welt-KS', 'Flansch-KS', 'Werkzeug-KS'], items: [['Ursprung: bestimmter Punkt der Arbeitszelle', 0], ['Z-Achse senkrecht nach oben', 0], ['Achsen durch das Bohrbild festgelegt', 1], ['Z-Achse kommt aus dem Flansch heraus', 1], ['Ursprung = TCP', 2], ['Z-Achse = Werkzeugstoßrichtung', 2]] },
   { id: 'kd18', topic: 'ks2', t: 'type', q: 'Werkstückbasis-KS: Ursprung = charakteristischer Punkt eines Tisches oder einer …', ans: [['Spannplatte']] },
 
+  // ───────────── 2.4 Koordinatentransformation rechnen (Tafel: 2. Beispiel) ─────────────
+  { id: 'kt1', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', art: 'ktrafo', q: 'Tafel, 2. Beispiel: Das RB-KS ist gegenüber dem Welt-KS um 5 (X) und 2,5 (Y) verschoben und um 20° um die Z-Achse gedreht.<br>Geg.: X<sub>RB,P</sub> = 2; Y<sub>RB,P</sub> = 2,5; Z<sub>RB,P</sub> = 5.<br>Berechne <b>X<sub>WE,P</sub></b>.', ans: 6.024, x: 'X<sub>WE,P</sub> = cos 20° · X<sub>RB,P</sub> − sin 20° · Y<sub>RB,P</sub> + 5<br>= 0,9397 · 2 − 0,3420 · 2,5 + 5 = 1,879 − 0,855 + 5 = <b>6,024</b>' },
+  { id: 'kt2', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', art: 'ktrafo', q: 'Tafel, 2. Beispiel: Das RB-KS ist gegenüber dem Welt-KS um 5 (X) und 2,5 (Y) verschoben und um 20° um die Z-Achse gedreht.<br>Geg.: X<sub>RB,P</sub> = 2; Y<sub>RB,P</sub> = 2,5; Z<sub>RB,P</sub> = 5.<br>Berechne <b>Y<sub>WE,P</sub></b>.', ans: 5.533, x: 'Y<sub>WE,P</sub> = sin 20° · X<sub>RB,P</sub> + cos 20° · Y<sub>RB,P</sub> + 2,5<br>= 0,3420 · 2 + 0,9397 · 2,5 + 2,5 = 0,684 + 2,349 + 2,5 = <b>5,533</b>' },
+  { id: 'kt3', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', q: 'Tafel, 2. Beispiel: Das RB-KS ist gegenüber dem Welt-KS um 5 (X) und 2,5 (Y) verschoben und um 20° um die Z-Achse gedreht.<br>Geg.: X<sub>RB,P</sub> = 2; Y<sub>RB,P</sub> = 2,5; Z<sub>RB,P</sub> = 5.<br>Wie groß ist <b>Z<sub>WE,P</sub></b>?', ans: 5, x: '<b>Kein Versatz in Z-Richtung</b>, und gedreht wird um die Z-Achse → Z<sub>WE,P</sub> = Z<sub>RB,P</sub> = <b>5</b>' },
+  { id: 'kt4', topic: 'trafo', t: 'cloze', q: 'Tafel (Verschiebung 5 | 2,5, Drehung 20°): X<sub>WE,P</sub> = ___', o: ['cos 20° · X<sub>RB,P</sub> − sin 20° · Y<sub>RB,P</sub> + 5', 'cos 20° · X<sub>RB,P</sub> + sin 20° · Y<sub>RB,P</sub> + 5', 'sin 20° · X<sub>RB,P</sub> − cos 20° · Y<sub>RB,P</sub> + 5', 'cos 20° · X<sub>RB,P</sub> − sin 20° · Y<sub>RB,P</sub> + 2,5'], c: 0, x: 'X-Zeile: <b>cos … minus sin …</b>, dann + 5 (Versatz in X-Richtung).' },
+  { id: 'kt5', topic: 'trafo', t: 'cloze', q: 'Tafel (Verschiebung 5 | 2,5, Drehung 20°): Y<sub>WE,P</sub> = ___', o: ['sin 20° · X<sub>RB,P</sub> + cos 20° · Y<sub>RB,P</sub> + 2,5', 'sin 20° · X<sub>RB,P</sub> − cos 20° · Y<sub>RB,P</sub> + 2,5', 'cos 20° · X<sub>RB,P</sub> + sin 20° · Y<sub>RB,P</sub> + 2,5', 'sin 20° · X<sub>RB,P</sub> + cos 20° · Y<sub>RB,P</sub> + 5'], c: 0, x: 'Y-Zeile: <b>sin … plus cos …</b>, dann + 2,5 (Versatz in Y-Richtung).' },
+  { id: 'kt6', topic: 'trafo', t: 'mc', q: 'Warum gilt im Tafelbeispiel <b>Z<sub>WE,P</sub> = Z<sub>RB,P</sub></b>?', o: ['kein Versatz in Z-Richtung und die Drehung erfolgt um die Z-Achse', 'weil Z-Koordinaten bei einem Industrieroboter grundsätzlich immer null sind', 'weil das Roboterbasis-KS um die X-Achse und nicht um die Z-Achse gedreht ist', 'weil man die Z-Koordinate vorher immer mit cos 20° multiplizieren muss'], c: 0 },
+  { id: 'kt7', topic: 'trafo', t: 'tf', q: 'Für die Koordinatentransformation muss der Taschenrechner auf <b>RAD</b> stehen.', c: false, x: 'Auf <b>DEG</b> (Grad) – der Winkel ist in Grad angegeben (20°). Test: sin 30 = 0,5. Im RAD-Modus wäre cos 20 = 0,408.' },
+  { id: 'kt8', topic: 'trafo', t: 'match', q: 'Tafel, 2. Beispiel: Was bedeutet was?', pairs: [['X<sub>WE,P</sub>', 'X-Koordinate von P im Welt-KS'], ['X<sub>RB,P</sub>', 'X-Koordinate von P im Roboterbasis-KS'], ['+ 5 und + 2,5', 'Verschiebung des RB-Ursprungs'], ['20°', 'Drehung um die Z-Achse']] },
+  { id: 'kt9', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', art: ['ktrafo', { x: 3, y: 1 }], q: 'Wie an der Tafel (verschoben um 5 | 2,5, gedreht um 20°), aber P liegt bei X<sub>RB,P</sub> = 3; Y<sub>RB,P</sub> = 1.<br>Berechne <b>X<sub>WE,P</sub></b>.', ans: 7.477, x: 'X<sub>WE,P</sub> = 0,9397 · 3 − 0,3420 · 1 + 5 = 2,819 − 0,342 + 5 = <b>7,477</b>' },
+  { id: 'kt10', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', art: ['ktrafo', { x: 3, y: 1 }], q: 'Wie an der Tafel (verschoben um 5 | 2,5, gedreht um 20°), aber P liegt bei X<sub>RB,P</sub> = 3; Y<sub>RB,P</sub> = 1.<br>Berechne <b>Y<sub>WE,P</sub></b>.', ans: 4.466, x: 'Y<sub>WE,P</sub> = 0,3420 · 3 + 0,9397 · 1 + 2,5 = 1,026 + 0,940 + 2,5 = <b>4,466</b>' },
+  { id: 'kt11', topic: 'trafo', t: 'num', dec: true, tol: 0.011, unit: '', art: ['ktrafo', { phi: 0, a: 4, b: 1.5, x: 2, y: 3 }], q: 'Das RB-KS ist um 4 (X) und 1,5 (Y) verschoben, aber <b>nicht gedreht</b> (0°). P: X<sub>RB,P</sub> = 2; Y<sub>RB,P</sub> = 3.<br>Berechne <b>X<sub>WE,P</sub></b>.', ans: 6, x: 'cos 0° = 1, sin 0° = 0 → X<sub>WE,P</sub> = 1 · 2 − 0 · 3 + 4 = <b>6</b> – ohne Drehung einfach verschieben.' },
+  { id: 'kt12', topic: 'trafo', t: 'num', dec: true, tol: 0.0006, unit: '', q: 'Taschenrechner-Check (auf DEG!): <b>cos 20°</b> = ? (4 Nachkommastellen)', ans: 0.9397, x: 'cos 20° = <b>0,9397</b> · sin 20° = 0,3420. Kommt 0,4081 heraus, steht der TR auf RAD.' },
+  { id: 'kt13', topic: 'trafo', t: 'tf', art: ['ktrafo', { step: 3 }], q: 'In der Formel für X<sub>WE,P</sub> steht ein <b>Minus</b>, weil die Y<sub>RB</sub>-Achse schräg nach links oben zeigt.', c: true, x: 'Wer entlang Y<sub>RB</sub> geht, kommt ein Stück nach <b>links</b>: − sin 20° · Y<sub>RB,P</sub>.' },
+  { id: 'kt14', topic: 'trafo', t: 'multi', q: 'Was braucht man, um P vom Roboterbasis-KS ins Welt-KS umzurechnen?', items: [['Koordinaten von P im RB-KS', true], ['Verschiebung des RB-Ursprungs (Tafel: 5 und 2,5)', true], ['Drehwinkel um die Z-Achse (Tafel: 20°)', true], ['Drehzahl der Roboterachsen', false], ['Übersetzung des Getriebes', false]] },
+  { id: 'kt15', topic: 'trafo', t: 'mc', art: 'ktrafo', q: 'Tafelbeispiel: Wo liegt der <b>Ursprung des Roboterbasis-KS</b> im Welt-KS?', o: ['bei X = 5 und Y = 2,5', 'bei X = 2 und Y = 2,5', 'bei X = 2,5 und Y = 5', 'im Ursprung des Welt-KS'], c: 0 },
+
   // ───────────── 2.5 Robotersteuerung: Aufbau ─────────────
   { id: 'st1', topic: 'steuer', t: 'type', art: ['steuer', { ask: 3 }], q: 'Wie heißt der markierte Block in der Mitte der Robotersteuerung?', ans: [['zentrale Informationsverarbeitung', 'Informationsverarbeitung']] },
   { id: 'st2', topic: 'steuer', t: 'type', q: 'Wofür steht <b>PHG</b>?', ans: [['Programmierhandgerät', 'Programmier-Handgerät']] },
@@ -1611,6 +1746,7 @@ const FACTS = [
 ];
 
 const TIPS = [
+  'KS umrechnen wie an der Tafel: <b>X: cos … − sin …</b>, <b>Y: sin … + cos …</b>, dann die Verschiebung addieren. Und den Taschenrechner auf <b>DEG</b> stellen!',
   'Das Harmonic-Drive-Getriebe wurde für das <b>Mondauto</b> entwickelt – klein, leicht und trotzdem große Übersetzung.',
   'Merksatz Übersetzung: <b>i = n<sub>Antrieb</sub> / n<sub>Abtrieb</sub></b>. Steht die große Zahl vorne (100 : 1), geht es <b>ins Langsame</b>.',
   '3000 1/min klingt viel – sind aber „nur“ <b>50 Umdrehungen pro Sekunde</b>. Der Roboterarm macht 0,5 1/s → i = 100 : 1.',
@@ -1742,6 +1878,16 @@ const FADEN = [
 // ───────────── Spickzettel = deine Mitschrift, sauber abgetippt ─────────────
 const ms = s => `<div class="ms">${s}</div>`;      // handschriftlicher Wortlaut
 const ex = s => `<div class="ex">💡 ${s}</div>`;   // Erklärung / Ergänzung
+const KA_TOPICS = ['ks', 'ks2', 'trafo'];   // Tafel: KA – Stoff Kap. 2.4
+const TF_FORMEL = '<div class="formel kt-f">X<sub>WE,P</sub> = cos φ · X<sub>RB,P</sub> − sin φ · Y<sub>RB,P</sub> + Δx<br>Y<sub>WE,P</sub> = sin φ · X<sub>RB,P</sub> + cos φ · Y<sub>RB,P</sub> + Δy<br>Z<sub>WE,P</sub> = Z<sub>RB,P</sub></div><p class="muted" style="font-size:.82rem;margin:4px 2px 0">φ = Drehwinkel um die Z-Achse (Tafel: 20°) · Δx, Δy = Lage des RB-Ursprungs im Welt-KS (Tafel: 5 und 2,5)</p>';
+// Schritt-für-Schritt-Erklärung zum Tafelbeispiel (Skizze: Art.svg('ktrafo', { step }))
+const KT_STEPS = [
+  { t: 'Ausgangslage', h: 'Zwei KS: das <b>Welt-KS</b> (Index WE) und das <span class="kt-c-rb">Roboterbasis-KS</span> (Index RB). Das RB-KS ist gegenüber dem Welt-KS <b>verschoben</b> und <b>um die Z-Achse gedreht</b> – wie in der Mitschrift.<br>Von P kennt man die RB-Koordinaten: X<sub>RB,P</sub> = 2, Y<sub>RB,P</sub> = 2,5. Gesucht: Wo liegt P im Welt-KS?' },
+  { t: '① Verschiebung', h: 'Der <span class="kt-c-v">Ursprung des RB-KS</span> liegt im Welt-KS bei <b>X = 5</b> und <b>Y = 2,5</b>. Diese Werte kommen am Ende jeder Zeile dazu: <b>+ 5</b> bei X, <b>+ 2,5</b> bei Y.' },
+  { t: '② 2 Einheiten entlang X<sub>RB</sub>', h: 'Vom RB-Ursprung gehst du <span class="kt-c-x">2 Einheiten entlang der X<sub>RB</sub>-Achse</span>. Die Achse ist um 20° gedreht, also zerfällt der Weg:<br>→ nach rechts: <b>cos 20° · 2 = 1,879</b><br>↑ nach oben: <b>sin 20° · 2 = 0,684</b>' },
+  { t: '③ 2,5 Einheiten entlang Y<sub>RB</sub>', h: 'Dann <span class="kt-c-y">2,5 Einheiten parallel zur Y<sub>RB</sub>-Achse</span>. Die zeigt schräg nach <b>links</b> oben!<br>← nach links: <b>− sin 20° · 2,5 = −0,855</b> → daher das <b>Minus</b> in der X-Formel<br>↑ nach oben: <b>cos 20° · 2,5 = 2,349</b>' },
+  { t: '④ Zusammenzählen', h: 'X<sub>WE,P</sub> = 1,879 − 0,855 + 5 = <b>6,024</b><br>Y<sub>WE,P</sub> = 0,684 + 2,349 + 2,5 = <b>5,533</b><br>Z<sub>WE,P</sub> = Z<sub>RB,P</sub> = <b>5</b> – kein Versatz in Z-Richtung, und die Drehung um Z ändert Z nicht.' },
+];
 const NOTES = [
   {
     id: 'grund', title: '2.3 Antriebe und Getriebe', art: 'motor', html: () => `
@@ -1807,7 +1953,31 @@ const NOTES = [
     ${ms(`<p><b>▸ <u>Werkstückbasiskoordinatensystem</u>: [[raumfest]]</b><br>Ursprung = [[charakteristischer Punkt]] eines [[Tisches]] oder einer [[Spannplatte]]</p>`)}
     ${ms(`<p><b>▸ <u>Werkstückkoordinatensystem</u>: [[raumfest]]</b><br>Ursprung = charakteristischer Punkt [[des Werkstücks]]</p>`)}
     <h3>Beispiele für Koordinatentransformation</h3>
-    ${ms(`<p>Man [[kennt die Koordinaten]] eines Punktes in [[einem Koordinatensystem]] und möchte die Koordinaten dieses Punktes in einem [[anderen Koordinatensystem berechnen]].</p>`)}`,
+    ${ms(`<p>Man [[kennt die Koordinaten]] eines Punktes in [[einem Koordinatensystem]] und möchte die Koordinaten dieses Punktes in einem [[anderen Koordinatensystem berechnen]].</p>`)}
+    ${ex('Das Rechenbeispiel von der Tafel (2. Beispiel) mit Schritt-für-Schritt-Erklärung steht auf der nächsten Seite: <b>„Koordinatentransformation – Rechenbeispiel“</b>.')}`,
+  },
+  {
+    id: 'ktrafo', title: '2.4 Koordinatentransformation – Rechenbeispiel (Tafel)', art: 'ktrafo', html: () => `
+    <div class="ka-box">📢 <b>Tafel:</b> KA – Stoff Kap. 2.4 · Hilfsmittel: TR (Taschenrechner)</div>
+    <h3>2. Beispiel</h3>
+    <figure>${Art.svg('ktrafo')}</figure>
+    ${ms(`<p>[[Kein Versatz in Z-Richtung]]!</p><p>Geg.: Punkt P; X<sub>RB,P</sub> = 2; Y<sub>RB,P</sub> = 2,5; Z<sub>RB,P</sub> = 5<br>Ges.: X<sub>WE,P</sub>; Y<sub>WE,P</sub>; Z<sub>WE,P</sub></p><p>Lösung: [[Z<sub>WE,P</sub> = Z<sub>RB,P</sub>]]<br>Z<sub>WE,P</sub> = <u><b>5</b></u></p><p>[[X<sub>WE,P</sub> = cos 20° · X<sub>RB,P</sub> − sin 20° · Y<sub>RB,P</sub> + 5]]<br>X<sub>WE,P</sub> = <u><b>6,024</b></u></p><p>[[Y<sub>WE,P</sub> = sin 20° · X<sub>RB,P</sub> + cos 20° · Y<sub>RB,P</sub> + 2,5]]<br>Y<sub>WE,P</sub> = <u><b>5,533</b></u></p>`)}
+    <h3>Was bedeuten die Bezeichnungen?</h3>
+    <table class="tbl"><tr><td><b>X<sub>WE,P</sub></b></td><td>X-Koordinate des Punktes P im <b>Welt</b>-KS</td></tr><tr><td><b>X<sub>RB,P</sub></b></td><td>X-Koordinate des Punktes P im <b>Roboterbasis</b>-KS</td></tr><tr><td><b>+ 5 · + 2,5</b></td><td>Verschiebung: Dort liegt der Ursprung des RB-KS im Welt-KS</td></tr><tr><td><b>20°</b></td><td>Drehung des RB-KS um die Z-Achse</td></tr><tr><td><b>⊙ Z</b></td><td>Die Z-Achsen kommen aus der Tafel heraus – beide sind parallel</td></tr></table>
+    ${ex('Das passt zur Mitschrift: Das Roboterbasis-KS ist gegenüber dem Welt-KS <b>verschoben</b> und <b>um die Z-Achse gedreht</b>. Die Koordinatentransformation rechnet einen Punkt aus dem einen KS ins andere um.')}
+    <h3>Schritt für Schritt erklärt</h3>
+    <div id="ktslot"></div>
+    <h3>Die Formeln allgemein</h3>
+    ${TF_FORMEL}
+    <ul class="rules"><li><b>Merkhilfe:</b> X-Zeile „cos … <b>minus</b> sin …“, Y-Zeile „sin … <b>plus</b> cos …“ – das Minus steht nur bei X.</li><li>Am Ende jeder Zeile die <b>Verschiebung</b> addieren: bei X den Versatz in X-Richtung, bei Y den in Y-Richtung.</li><li><b>Z</b> bleibt gleich, wenn es keinen Versatz in Z-Richtung gibt – eine Drehung um die Z-Achse ändert Z nicht.</li></ul>
+    <h3>Mit dem Taschenrechner</h3>
+    ${ex('TR auf <b>DEG</b> (Grad) stellen – nicht RAD! Test: sin 30 = 0,5. Im RAD-Modus kommt cos 20 = 0,408 heraus, und alles wird falsch.')}
+    <table class="tbl"><tr><td>cos 20°</td><td><b>0,9397</b></td></tr><tr><td>sin 20°</td><td><b>0,3420</b></td></tr></table>
+    <p class="formel kt-f">X<sub>WE,P</sub> = 0,9397 · 2 − 0,3420 · 2,5 + 5<br>= 1,879 − 0,855 + 5 = 6,024<br>Y<sub>WE,P</sub> = 0,3420 · 2 + 0,9397 · 2,5 + 2,5<br>= 0,684 + 2,349 + 2,5 = 5,533</p>
+    ${ex('<b>Probe</b> (freiwillig): Der Abstand von P zum RB-Ursprung bleibt gleich.<br>√(2² + 2,5²) = 3,20 und √(1,024² + 3,033²) = 3,20 ✓')}
+    <h3>Sonderfälle</h3>
+    <ul class="rules"><li><b>φ = 0°</b> (nur verschoben): cos 0° = 1, sin 0° = 0 → X<sub>WE,P</sub> = X<sub>RB,P</sub> + Δx und Y<sub>WE,P</sub> = Y<sub>RB,P</sub> + Δy</li><li><b>φ = 90°</b>: cos 90° = 0, sin 90° = 1 → X<sub>WE,P</sub> = −Y<sub>RB,P</sub> + Δx und Y<sub>WE,P</sub> = X<sub>RB,P</sub> + Δy</li></ul>
+    <button class="btn primary block" id="ktgo" style="margin-top:12px">📐 Jetzt selbst rechnen: KS umrechnen</button>`,
   },
   {
     id: 'steuer', title: '2.5 Robotersteuerung', art: 'steuer', html: () => `
@@ -1893,13 +2063,14 @@ const GLOSSAR = [
   ['zentrale Informationsverarbeitung', 'Herz der Robotersteuerung: Programmverwaltung, Koordinatentransformation, Bewegungen …'],
 ];
 
-const TOPIC_NOTE = { grund: 'grund', planet: 'planet', harmonic: 'harmonic', hydro: 'hydro', ks: 'ks', ks2: 'ks2', steuer: 'steuer', bew: 'bew', bahn: 'bahn', mix: 'fragen' };
+const TOPIC_NOTE = { grund: 'grund', planet: 'planet', harmonic: 'harmonic', hydro: 'hydro', ks: 'ks', ks2: 'ks2', trafo: 'ktrafo', steuer: 'steuer', bew: 'bew', bahn: 'bahn', mix: 'fragen' };
 
 </script>
   <script>
 'use strict';
 /* Spiele für RoboLern 2:
    Rechner  – Zufallsaufgaben zur Übersetzung (i = n An / n Ab, Einheiten, mehrstufig, Harmonic-Drive)
+   Trafo    – Koordinatentransformation wie an der Tafel (RB-KS → Welt-KS)
    Kreuz    – Kreuzworträtsel mit Fachbegriffen und Lösungswort */
 
 const Rechner = (() => {
@@ -2000,18 +2171,88 @@ const Rechner = (() => {
     return out;
   }
   // Eingabe auswerten: „100“, „100:1“, „i = 100 : 1“, „0,5“, „1.500“ (Tausenderpunkt), „50 1/s“
-  const num = t => {
-    if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
+  // dec = true: Punkt ist immer Dezimalpunkt („6.024“ = 6,024), sonst darf er Tausenderpunkt sein („1.500“)
+  const num = (t, dec) => {
+    if (!dec && /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
     return t ? Number(t.replace(',', '.')) : NaN;
   };
-  function parse(s) {
-    s = String(s).toLowerCase().replace(/\s+/g, '').replace(/^i=/, '').replace(/(1\/min|u\/min|1\/s|umdr\.?|umdrehungen?)$/, '');
+  function parse(s, dec) {
+    s = String(s).toLowerCase().replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/^i=/, '').replace(/(1\/min|u\/min|1\/s|umdr\.?|umdrehungen?)$/, '');
     if (!s) return NaN;
-    if (s.includes(':')) { const [a, b] = s.split(':').map(num); return b ? a / b : NaN; }
-    return num(s);
+    if (s.includes(':')) { const [a, b] = s.split(':').map(t => num(t, dec)); return b ? a / b : NaN; }
+    return num(s, dec);
   }
-  const check = (task, v) => Math.abs(v - task.ans) <= Math.max(1e-6, Math.abs(task.ans) * 0.01);
+  const check = (task, v) => Math.abs(v - task.ans) <= (task.tol != null ? task.tol : Math.max(1e-6, Math.abs(task.ans) * 0.01));
   return { round, parse, check, KINDS, ORDER, de };
+})();
+
+/* Trafo – Koordinatentransformation wie an der Tafel („2. Beispiel“).
+   Das Roboterbasis-KS (RB) ist gegenüber dem Welt-KS (WE) um Δx, Δy verschoben und um φ um die Z-Achse gedreht:
+     X_WE,P = cos φ · X_RB,P − sin φ · Y_RB,P + Δx
+     Y_WE,P = sin φ · X_RB,P + cos φ · Y_RB,P + Δy
+     Z_WE,P = Z_RB,P            (kein Versatz in Z-Richtung) */
+const Trafo = (() => {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const de = n => String(Math.round(n * 1000) / 1000).replace('.', ',').replace('-', '−');
+  const d4 = n => (Math.abs(n) < 5e-5 ? 0 : n).toFixed(4).replace('.', ',').replace('-', '−');
+  const par = n => n < 0 ? `(${de(n)})` : de(n);
+  const I = (k, s) => `${k}<sub>${s},P</sub>`;
+  const TOL = 0.011;
+  const calc = (phi, a, b, x, y, deg = true) => { const w = deg ? phi * Math.PI / 180 : phi, c = Math.cos(w), s = Math.sin(w); return [c * x - s * y + a, s * x + c * y + b]; };
+  const task = (kind, v) => { const [X, Y] = calc(v.phi, v.a, v.b, v.x, v.y); return { kind, ...v, X, Y, Z: v.z }; };
+  const TAFEL = () => task('tafel', { phi: 20, a: 5, b: 2.5, x: 2, y: 2.5, z: 5 });
+  const ANG = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60];
+  function make(kind = 'std') {
+    for (let n = 0; n < 80; n++) {
+      const v = { phi: kind === 'shift' ? 0 : kind === 'q90' ? 90 : pick(ANG), a: pick([2, 2.5, 3, 3.5, 4, 4.5, 5, 6]), b: pick([1, 1.5, 2, 2.5, 3, 3.5, 4]),
+        x: pick([1, 1.5, 2, 2.5, 3, 3.5, 4]), y: pick([0.5, 1, 1.5, 2, 2.5, 3]), z: pick([0.5, 1, 1.5, 2, 2.5, 3, 4, 5]) };
+      if (kind === 'neg') { if (Math.random() < .5) v.x = -pick([0.5, 1, 1.5, 2]); else v.y = -pick([0.5, 1, 1.5]); }
+      const t = task(kind, v);
+      const isTafel = v.phi === 20 && v.a === 5 && v.b === 2.5 && v.x === 2 && v.y === 2.5;
+      if (t.X > .3 && t.Y > .3 && !isTafel) return t;   // nur positive Ergebnisse (Handy-Ziffernblock hat oft kein Minus)
+    }
+    return TAFEL();
+  }
+  // Eine Runde: beim allerersten Mal startet sie mit dem Tafelbeispiel
+  function round(k = 5, withTafel = false) {
+    const kinds = mix(['std', 'std', 'neg', pick(['shift', 'q90']), 'std', 'std']), out = withTafel ? [TAFEL()] : [];
+    while (out.length < k) out.push(make(kinds[out.length % kinds.length]));
+    return out;
+  }
+  function text(t) {
+    const rot = t.phi ? `und um <b>${t.phi}°</b> um die Z-Achse gedreht` : 'aber <b>nicht gedreht</b> (0°)';
+    return `${t.kind === 'tafel' ? '<p><b>Das Beispiel von der Tafel:</b></p>' : ''}<p>Das Roboterbasis-KS ist gegenüber dem Welt-KS um <b>${de(t.a)}</b> in X<sub>WE</sub>-Richtung und <b>${de(t.b)}</b> in Y<sub>WE</sub>-Richtung verschoben ${rot}. Kein Versatz in Z-Richtung.</p>`
+      + `<p><b>Geg.:</b> Punkt P; ${I('X', 'RB')} = ${de(t.x)}; ${I('Y', 'RB')} = ${de(t.y)}; ${I('Z', 'RB')} = ${de(t.z)}<br><b>Ges.:</b> ${I('X', 'WE')}; ${I('Y', 'WE')}; ${I('Z', 'WE')}</p>`;
+  }
+  function sol(t) {
+    const w = t.phi * Math.PI / 180, c = Math.cos(w), s = Math.sin(w), p = t.phi + '°';
+    return `<div class="kt-sol"><p>${I('Z', 'WE')} = ${I('Z', 'RB')} = <b>${de(t.Z)}</b> (kein Versatz in Z-Richtung)</p>`
+      + `<p>Taschenrechner (DEG): cos ${p} = ${d4(c)} · sin ${p} = ${d4(s)}</p>`
+      + `<p>${I('X', 'WE')} = cos ${p} · ${I('X', 'RB')} − sin ${p} · ${I('Y', 'RB')} + ${de(t.a)}<br>= ${d4(c)} · ${par(t.x)} − ${d4(s)} · ${par(t.y)} + ${de(t.a)}<br>= ${de(c * t.x)} − ${par(s * t.y)} + ${de(t.a)} = <b>${de(t.X)}</b></p>`
+      + `<p>${I('Y', 'WE')} = sin ${p} · ${I('X', 'RB')} + cos ${p} · ${I('Y', 'RB')} + ${de(t.b)}<br>= ${d4(s)} · ${par(t.x)} + ${d4(c)} · ${par(t.y)} + ${de(t.b)}<br>= ${de(s * t.x)} + ${par(c * t.y)} + ${de(t.b)} = <b>${de(t.Y)}</b></p>`
+      + (t.phi === 0 ? '<p>Ohne Drehung: cos 0° = 1 und sin 0° = 0 → einfach nur verschieben.</p>' : t.phi === 90 ? '<p>Bei 90°: cos 90° = 0 und sin 90° = 1.</p>' : '') + '</div>';
+  }
+  const parse = v => { const s = String(v).trim().replace(/\s+/g, '').replace(/[−–]/g, '-').replace(',', '.'); return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN; };
+  const check = (t, k, v) => Math.abs(v - t[k]) <= TOL;
+  // Typische Fehler erkennen und gezielt erklären
+  const MSG = {
+    rad: () => '🧮 Dein Ergebnis passt zum Taschenrechner im <b>RAD</b>-Modus. Stell ihn auf <b>DEG</b> (Grad) um! Test: sin 30 = 0,5.',
+    vz: () => '➖ Vorzeichen! Nur in der X-Zeile steht ein Minus: <b>− sin φ · Y<sub>RB,P</sub></b>. In der Y-Zeile wird alles addiert.',
+    tausch: () => '🔁 sin und cos vertauscht? <b>X:</b> cos · X<sub>RB,P</sub> − sin · Y<sub>RB,P</sub> · <b>Y:</b> sin · X<sub>RB,P</sub> + cos · Y<sub>RB,P</sub>',
+    off: (t, k) => `↗️ Verschiebung vergessen: Am Ende kommt noch <b>+ ${de(k === 'X' ? t.a : t.b)}</b> dazu – die Lage des RB-Ursprungs im Welt-KS.`,
+    off2: () => '↔️ Falsche Verschiebung: Zu X gehört der Versatz in X-Richtung, zu Y der Versatz in Y-Richtung.',
+  };
+  function diag(t, k, v) {
+    if (k === 'Z') return 'Z: Es gibt <b>keinen Versatz in Z-Richtung</b>, und gedreht wird um die Z-Achse → Z<sub>WE,P</sub> = Z<sub>RB,P</sub>.';
+    const w = t.phi * Math.PI / 180, c = Math.cos(w), s = Math.sin(w), [rx, ry] = calc(t.phi, t.a, t.b, t.x, t.y, false);
+    const cand = k === 'X'
+      ? [[rx, 'rad'], [c * t.x + s * t.y + t.a, 'vz'], [s * t.x - c * t.y + t.a, 'tausch'], [s * t.x + c * t.y + t.a, 'tausch'], [c * t.x - s * t.y, 'off'], [c * t.x - s * t.y + t.b, 'off2']]
+      : [[ry, 'rad'], [-s * t.x + c * t.y + t.b, 'vz'], [s * t.x - c * t.y + t.b, 'vz'], [c * t.x + s * t.y + t.b, 'tausch'], [c * t.x - s * t.y + t.b, 'tausch'], [s * t.x + c * t.y, 'off'], [s * t.x + c * t.y + t.a, 'off2']];
+    const hit = cand.find(([val]) => Math.abs(val - t[k]) > .02 && Math.abs(v - val) <= TOL);
+    return hit ? MSG[hit[1]](t, k) : '';
+  }
+  return { round, make, text, sol, parse, check, diag, de, TAFEL, KINDS: ['std', 'neg', 'shift', 'q90'] };
 })();
 
 const Kreuz = (() => {
@@ -2137,14 +2378,14 @@ const TYPE_LABEL = { flash: 'Karteikarte', mc: 'Auswahl', tf: 'Richtig / Falsch'
 const PRIO = c => (c.z ? 1 : 0);                 // Ergänzungen zuletzt
 const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
 const TOPIC = Object.fromEntries(TOPICS.map(t => [t.id, t]));
-const APP_VERSION = '1.0 · Stand 02.12.2026';
+const APP_VERSION = '1.1 · Stand 02.12.2026';
 
 // ───────────── Speicher ─────────────
 const defaults = () => ({
   cards: {}, xp: 0, streak: { n: 0, last: null, best: 0 }, days: {}, best: { blitz: 0, exam: null },
-  rech: { n: 0, ok: 0, rounds: 0, best: 0 }, sk: {}, kw: { n: 0, best: 0 }, badges: {},
+  rech: { n: 0, ok: 0, rounds: 0, best: 0 }, trafo: { n: 0, ok: 0, rounds: 0, best: 0 }, sk: {}, kw: { n: 0, best: 0 }, badges: {},
   faden: {}, memo: { n: 0, best: 0 }, hidden: {}, saved: {}, sim: 0,
-  settings: { theme: 'auto', vibrate: true, mins: 5, extra: false, cover: false, skmode: 'e' },
+  settings: { theme: 'auto', vibrate: true, mins: 5, extra: false, cover: false, skmode: 'e', ka: true },
 });
 let S = load();
 function load() {
@@ -2152,7 +2393,7 @@ function load() {
     const r = JSON.parse(localStorage.getItem(STORE));
     if (r) {
       const d = defaults();
-      return { ...d, ...r, streak: { ...d.streak, ...(r.streak || {}) }, settings: { ...d.settings, ...(r.settings || {}) }, best: { ...d.best, ...(r.best || {}) }, rech: { ...d.rech, ...(r.rech || {}) }, kw: { ...d.kw, ...(r.kw || {}) }, faden: { ...(r.faden || {}) }, hidden: { ...(r.hidden || {}) }, saved: { ...(r.saved || {}) }, memo: { ...d.memo, ...(r.memo || {}) }, badges: { ...(r.badges || {}) }, sk: { ...(r.sk || {}) } };
+      return { ...d, ...r, streak: { ...d.streak, ...(r.streak || {}) }, settings: { ...d.settings, ...(r.settings || {}) }, best: { ...d.best, ...(r.best || {}) }, rech: { ...d.rech, ...(r.rech || {}) }, trafo: { ...d.trafo, ...(r.trafo || {}) }, kw: { ...d.kw, ...(r.kw || {}) }, faden: { ...(r.faden || {}) }, hidden: { ...(r.hidden || {}) }, saved: { ...(r.saved || {}) }, memo: { ...d.memo, ...(r.memo || {}) }, badges: { ...(r.badges || {}) }, sk: { ...(r.sk || {}) } };
     }
   } catch (e) { /* privat/gesperrt */ }
   return defaults();
@@ -2285,6 +2526,7 @@ const BADGES = [
   { id: 'konstr', e: '📐', n: 'Konstrukteur:in', d: 'alle Skizzen frei beschriftet (✍️ mind. 2 ★)', t: () => SKIZZEN.every(s => (S.sk[s.id] || {}).p >= 2) },
   { id: 'rech', e: '🧮', n: 'Rechenkünstler:in', d: '25 Aufgaben richtig gerechnet', t: () => S.rech.ok >= 25 },
   { id: 'rech8', e: '🎯', n: 'Volltreffer', d: 'Rechenrunde 8 von 8', t: () => S.rech.best >= 8 },
+  { id: 'trafo', e: '📍', n: 'Koordinaten-Profi', d: 'KS-Runde 5 von 5 richtig', t: () => S.trafo.best >= 5 },
   { id: 'sim', e: '⚙️', n: 'Getriebe-Tüftler:in', d: '100 Umdrehungen im Simulator', t: () => S.sim >= 100 },
   { id: 'memo', e: '🃏', n: 'Begriffe-Ass', d: 'Memory in höchstens 9 Zügen', t: () => S.memo.best > 0 && S.memo.best <= 9 },
   { id: 'alle', e: '🧭', n: 'Entdecker:in', d: `alle ${TOPICS.length} Themen geübt`, t: () => TOPICS.every(tp => CARDS.some(c => c.topic === tp.id && st(c.id).n > 0)) },
@@ -2326,12 +2568,12 @@ function startLearn({ n, topic, ids, title, all, pool: given } = {}) {
   sess = { kind: 'learn', title: title || (topic ? TOPIC[topic].name : 'Schnelle Runde'), queue, i: 0, total: queue.length, res: [], again: new Set(), xp: 0, start: Date.now() };
   go('#/learn');
 }
-function startExam() {
+function startExam({ topics, title } = {}) {
   const byTopic = {};
-  CARDS.filter(c => !S.hidden[c.id] && !c.z && !['flash', 'say'].includes(c.t)).forEach(c => (byTopic[c.topic] = byTopic[c.topic] || []).push(c.id));
+  CARDS.filter(c => !S.hidden[c.id] && !c.z && !['flash', 'say'].includes(c.t) && (!topics || topics.includes(c.topic))).forEach(c => (byTopic[c.topic] = byTopic[c.topic] || []).push(c.id));
   const lists = Object.values(byTopic).map(l => shuffle(l)), queue = [];
   while (queue.length < 20 && lists.some(l => l.length)) shuffle(lists).forEach(l => { if (l.length && queue.length < 20) queue.push(l.pop()); });
-  sess = { kind: 'exam', title: 'Prüfungssimulation', queue: shuffle(queue), i: 0, total: queue.length, res: [], again: new Set(), xp: 0, start: Date.now() };
+  sess = { kind: 'exam', ka: !!topics, title: title || 'Prüfungssimulation', queue: shuffle(queue), i: 0, total: queue.length, res: [], again: new Set(), xp: 0, start: Date.now() };
   go('#/learn');
 }
 
@@ -2340,13 +2582,13 @@ const view = () => $('#view');
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
 function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
-  const focus = ['learn', 'blitz'].includes(name) || (['kreuz', 'memory', 'rechnen'].includes(name) && arg === 'run') || (['faden', 'skizzen'].includes(name) && !!arg);
+  const focus = ['learn', 'blitz'].includes(name) || (['kreuz', 'memory', 'rechnen', 'trafo'].includes(name) && arg === 'run') || (['faden', 'skizzen'].includes(name) && !!arg);
   $('#app').classList.toggle('focus', focus);
-  const tab = { topic: 'topics', cards: 'topics', note: 'notes', kreuz: 'spiele', blitz: 'spiele', memory: 'spiele', skizzen: 'spiele', rechnen: 'spiele', labor: 'spiele', faden: 'home', learn: 'home', merk: 'home', hidden: 'me' }[name] || name || 'home';
+  const tab = { topic: 'topics', cards: 'topics', note: 'notes', kreuz: 'spiele', blitz: 'spiele', memory: 'spiele', skizzen: 'spiele', rechnen: 'spiele', trafo: 'spiele', labor: 'spiele', faden: 'home', learn: 'home', merk: 'home', hidden: 'me' }[name] || name || 'home';
   document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   clearInterval(blitz.timer);
   if (sim.raf) { cancelAnimationFrame(sim.raf); sim.raf = null; }
-  const r = { '': home, home, topics, topic, cards: cardList, notes, note, me, learn: learnView, blitz: blitzView, spiele, kreuz: kwView, faden: fadenView, memory: memView, merk, hidden: hiddenView, skizzen: skView, rechnen: reView, labor: laborView }[name || ''] || home;
+  const r = { '': home, home, topics, topic, cards: cardList, notes, note, me, learn: learnView, blitz: blitzView, spiele, kreuz: kwView, faden: fadenView, memory: memView, merk, hidden: hiddenView, skizzen: skView, rechnen: reView, trafo: trafoView, labor: laborView }[name || ''] || home;
   r(arg);
   if (!focus) window.scrollTo(0, 0);
 }
@@ -2373,6 +2615,7 @@ function home() {
     <button class="btn primary big block" id="quick">${ico('play')} ${ts.due ? `${Math.min(ts.due, n)} fällige Karten lernen` : ts.neu ? 'Schnelle Runde starten' : 'Freie Wiederholung'}</button>
     <div class="seg" id="mins">${[5, 10, 15].map(m => `<button data-m="${m}" class="${S.settings.mins === m ? 'on' : ''}">${m} Min · ${SIZES[m]}</button>`).join('')}</div>
   </section>
+  ${kaCta()}
   ${fadenCta()}
   ${prioCards()}
   ${merkCta()}
@@ -2404,6 +2647,7 @@ function home() {
   const w = $('#weak'); if (w) w.onclick = () => startLearn({ ids: weak.map(c => c.id), title: 'Schwachstellen' });
   $('#bdg').onclick = () => go('#/me');
   $('#fcta').onclick = () => go('#/faden');
+  bindKa();
   view().querySelectorAll('[data-prio]').forEach(b => b.onclick = () => { const p = b.dataset.prio; startLearn({ pool: CARDS.filter(c => c.t === p), title: p === 'say' ? 'Wortlaut aus der Mitschrift' : 'Fachbegriffe', n: 10 }); });
   checkBadges();
 }
@@ -2430,6 +2674,7 @@ function topic(id) {
     ${sks.map(x => `<button class="btn block" data-sk="${x.id}">🖊️ Skizze beschriften: ${x.t}</button>`).join('')}
     ${calc ? '<button class="btn block" id="tr">🧮 Übersetzung rechnen</button>' : ''}
     ${id === 'harmonic' ? '<button class="btn block" id="tsim">⚙️ Harmonic-Drive-Simulator</button>' : ''}
+    ${['ks2', 'trafo'].includes(id) ? '<button class="btn block" id="ttf">📐 KS umrechnen (wie an der Tafel)</button>' : ''}
     <button class="btn ghost block" id="tc">Alle Karten ansehen${nh ? ` · 🚫 ${nh} ausgeblendet` : ''}</button>
   </div>`;
   $('#tl').onclick = () => startLearn({ topic: id, n: 12 });
@@ -2439,6 +2684,7 @@ function topic(id) {
   view().querySelectorAll('[data-sk]').forEach(b => b.onclick = () => go('#/skizzen/' + b.dataset.sk));
   const tr = $('#tr'); if (tr) tr.onclick = () => go('#/rechnen');
   const ts = $('#tsim'); if (ts) ts.onclick = () => go('#/labor');
+  const ttf = $('#ttf'); if (ttf) ttf.onclick = () => go('#/trafo');
 }
 function answerText(c) {
   if (c.t === 'flash' || c.t === 'say') return fmt(c.a);
@@ -2510,6 +2756,7 @@ function note(id) {
   const ca = $('#covall'); if (ca) ca.onclick = () => view().querySelectorAll('#nt mark.kw').forEach(m => m.classList.add('open'));
   $('#nt').onclick = e => { const m = e.target.closest('mark.kw'); if (m && $('#nt').classList.contains('cover')) { m.classList.toggle('open'); vib(5); } };
   if (id === 'harmonic') mountSim($('#simslot'));
+  if (id === 'ktrafo') { mountTrafoSteps($('#ktslot')); $('#ktgo').onclick = () => go('#/trafo'); }
 }
 
 // ───────────── Lernen / Prüfung ─────────────
@@ -2629,7 +2876,7 @@ function rNum(c, body, act, done, exam) {
   let checked = false;
   const check = () => {
     if (checked) return;
-    const inp = $('#ni'), v = Rechner.parse(inp.value);
+    const inp = $('#ni'), v = Rechner.parse(inp.value, c.dec);
     if (isNaN(v)) { inp.focus(); toast('Bitte eine Zahl eingeben (Komma ist ok)'); return; }
     checked = true;
     const ok = Rechner.check(c, v);
@@ -2750,7 +2997,7 @@ function grade(p) { return p >= 92 ? [1, 'sehr gut'] : p >= 81 ? [2, 'gut'] : p 
 function showResult() {
   const r = sess.res, ok = r.filter(x => x.ok).length, pct = r.length ? Math.round(ok / r.length * 100) : 0, exam = sess.kind === 'exam';
   const wrong = r.filter(x => !x.ok).map(x => CARD[x.id]), mins = Math.max(1, Math.round((Date.now() - sess.start) / 60000));
-  if (exam && r.length >= sess.total) { S.best.exam = Math.max(S.best.exam || 0, pct); if (!sess.bonusGiven) { sess.bonusGiven = true; addXP(ok * 8); sess.xp = ok * 8; } save(); }
+  if (exam && r.length >= sess.total) { if (sess.ka) S.best.ka = Math.max(S.best.ka || 0, pct); else S.best.exam = Math.max(S.best.exam || 0, pct); if (!sess.bonusGiven) { sess.bonusGiven = true; addXP(ok * 8); sess.xp = ok * 8; } save(); }
   const g = grade(pct), emoji = pct >= 90 ? '🏆' : pct >= 70 ? '🎉' : pct >= 50 ? '💪' : '📚';
   const msg = pct >= 90 ? 'Überragend!' : pct >= 70 ? 'Starke Runde!' : pct >= 50 ? 'Gut dabei – dranbleiben!' : 'Übung macht den Meister!';
   view().innerHTML = `<div class="result"><div class="big-emoji">${emoji}</div><h2>${msg}</h2><div class="muted">${sess.title}</div>
@@ -2767,7 +3014,8 @@ function showResult() {
   $('#app').classList.remove('focus');
   if (pct >= 70 && r.length) confetti();
   const w = $('#rw'); if (w) w.onclick = () => startLearn({ ids: wrong.map(c => c.id), title: 'Fehler wiederholen' });
-  $('#ra').onclick = () => exam ? startExam() : startLearn({});
+  const ka = sess.ka;
+  $('#ra').onclick = () => exam ? startExam(ka ? KA_EXAM : {}) : startLearn({});
   $('#rh').onclick = () => { sess = null; go('#/'); };
   checkBadges();
 }
@@ -2778,6 +3026,7 @@ function spiele() {
   <div class="tlist">
     <button class="titem" data-go="#/skizzen"><div class="thumb">${Art.svg('skizze')}</div><div class="grow"><b>Skizzen beschriften</b><div class="meta" style="margin:2px 0 0">${SKIZZEN.length} Skizzen aus der Mitschrift – Begriffe zuordnen oder selbst eintippen · ${skTotal()} ★</div></div><span class="go">${ico('play')}</span></button>
     <button class="titem" data-go="#/rechnen"><div class="thumb">${Art.svg('rechner')}</div><div class="grow"><b>Übersetzung rechnen</b><div class="meta" style="margin:2px 0 0">Zufallsaufgaben: i, Drehzahlen, 1/min ↔ 1/s, mehrstufig, Harmonic-Drive – mit Lösungsweg${S.rech.n ? ` · ${S.rech.ok} richtig` : ''}</div></div><span class="go">${ico('play')}</span></button>
+    <button class="titem" data-go="#/trafo"><div class="thumb">${Art.svg('ktrafo')}</div><div class="grow"><b>KS umrechnen</b><div class="meta" style="margin:2px 0 0">Koordinatentransformation wie an der Tafel: P vom Roboterbasis-KS ins Welt-KS – mit Lösungsweg${S.trafo.n ? ` · ${S.trafo.ok} richtig` : ''}</div></div><span class="go">${ico('play')}</span></button>
     <button class="titem" data-go="#/labor"><div class="thumb">${Art.svg('hdf')}</div><div class="grow"><b>Getriebe-Labor</b><div class="meta" style="margin:2px 0 0">Harmonic-Drive-Simulator („2 Zähne zurück“) und Stufen-Baukasten</div></div><span class="go">${ico('play')}</span></button>
     <button class="titem" data-go="#/faden"><div class="thumb emo">🧭</div><div class="grow"><b>Der rote Faden</b><div class="meta" style="margin:2px 0 0">6 Stationen: vom Motor bis zur Bahn – erst das große Ganze · ${fadenDone()}/${FADEN.length} geschafft</div></div><span class="go">${ico('play')}</span></button>
     <button class="titem" data-go="#/memory"><div class="thumb emo">🃏</div><div class="grow"><b>Begriffe-Memory</b><div class="meta" style="margin:2px 0 0">Begriff und Bedeutung finden${S.memo.n ? ` · Bestwert ${S.memo.best} Züge` : ''}</div></div><span class="go">${ico('play')}</span></button>
@@ -3033,6 +3282,113 @@ function reResult() {
   $('#ra2').onclick = () => { re = { tasks: Rechner.round(8), i: 0, ok: 0, xp: 0, streak: 0, wrong: [], start: Date.now(), phase: 'q' }; go('#/rechnen/run'); };
   $('#rh').onclick = () => { re = null; go('#/'); };
   checkBadges();
+}
+
+// ───────────── Klassenarbeit (Tafel: „KA – Stoff Kap. 2.4, Hilfsmittel TR“) ─────────────
+const KA_EXAM = { topics: KA_TOPICS, title: 'KA-Simulation Kap. 2.4' };
+function kaCta() {
+  if (!S.settings.ka) return '';
+  return `<div class="card ka-cta"><div class="row" style="gap:12px;align-items:flex-start"><div class="ka-e">📢</div><div class="grow"><b>Klassenarbeit: Stoff Kap. 2.4</b><div class="muted" style="font-size:.84rem;line-height:1.4;margin-top:2px">Koordinatensysteme + Koordinatentransformation (Tafel). Hilfsmittel: <b>Taschenrechner</b> – auf DEG stellen!</div></div><button class="ka-off" id="kaoff" aria-label="Hinweis ausblenden">ausblenden</button></div>
+    <div class="btngrid" style="margin-top:12px"><button class="btn" id="ka1">📘 Kap. 2.4 lernen</button><button class="btn" id="ka2">📐 KS umrechnen</button></div>
+    <button class="btn primary block" id="ka3" style="margin-top:8px">${ico('exam')} KA simulieren (nur Kap. 2.4)${S.best.ka != null ? ` · Bestwert ${S.best.ka}%` : ''}</button></div>`;
+}
+function bindKa() {
+  const a = $('#ka1'); if (!a) return;
+  a.onclick = () => startLearn({ pool: CARDS.filter(c => KA_TOPICS.includes(c.topic)), title: 'KA: Kap. 2.4', n: 15 });
+  $('#ka2').onclick = () => go('#/trafo');
+  $('#ka3').onclick = () => startExam(KA_EXAM);
+  $('#kaoff').onclick = () => modal('KA-Hinweis ausblenden?', 'Du findest „KS umrechnen“ weiter unter Üben & Spielen. Im Profil kannst du den Hinweis wieder einschalten.', [['Abbrechen', 'btn', null], ['Ausblenden', 'btn primary', () => { S.settings.ka = false; save(); home(); }]]);
+}
+
+// ───────────── KS umrechnen: Koordinatentransformation wie an der Tafel ─────────────
+let tf = null;
+const tfNew = () => ({ tasks: Trafo.round(5, !S.trafo.n), i: 0, ok: 0, xp: 0, streak: 0, wrong: [], start: Date.now(), phase: 'q' });
+function trafoView(arg) {
+  if (arg === 'run') return tf ? tfDraw() : go('#/trafo');
+  tf = null;
+  view().innerHTML = `<div class="top"><button class="iconbtn" onclick="location.hash='#/spiele'">${ico('back')}</button><h2>KS umrechnen</h2></div>
+  <div class="card nt-hero" style="text-align:center"><div class="artbox" style="max-width:360px;margin:0 auto">${Art.svg('ktrafo')}</div>
+    <p style="margin:12px 0 0">Wie an der Tafel: Punkt <b>P</b> ist im <b>Roboterbasis-KS</b> gegeben. Berechne seine Koordinaten im <b>Welt-KS</b>. 5 Aufgaben – nach jeder siehst du den Lösungsweg.</p>
+    <div class="statgrid" style="margin-top:14px"><div class="stat"><b>${S.trafo.ok}</b><span>richtig</span></div><div class="stat"><b>${S.trafo.n ? Math.round(S.trafo.ok / S.trafo.n * 100) : 0}%</b><span>Quote</span></div><div class="stat"><b>${S.trafo.best}/5</b><span>beste Runde</span></div></div></div>
+  <div class="card" style="margin-top:12px"><b>Formeln von der Tafel</b>${TF_FORMEL}</div>
+  <div class="ex">🧮 Taschenrechner auf <b>DEG</b> (Grad) stellen! Test: sin 30 = 0,5. Runde auf 3 Nachkommastellen – wie an der Tafel.</div>
+  <button class="btn primary big block" id="tfs" style="margin-top:14px">📐 Los geht’s (5 Aufgaben)</button>
+  <button class="btn block" id="tfe" style="margin-top:10px">${ico('book')} Erklärung Schritt für Schritt</button>`;
+  $('#tfs').onclick = () => { tf = tfNew(); go('#/trafo/run'); };
+  $('#tfe').onclick = () => go('#/note/ktrafo');
+}
+function tfDraw() {
+  if (tf.i >= tf.tasks.length) return tfResult();
+  $('#app').classList.add('focus');
+  const t = tf.tasks[tf.i], keys = ['X', 'Y', 'Z'];
+  view().innerHTML = `<div class="sbar"><button class="iconbtn" id="tfx">${ico('x')}</button><div class="bar"><i style="width:${tf.i / tf.tasks.length * 100}%"></i></div><div class="cnt">${tf.i + 1}/${tf.tasks.length}</div></div>
+    <div class="dscore"><span class="pts">📐 ${tf.ok} richtig</span><span>${tf.streak >= 2 ? `🔥 ${tf.streak} in Folge` : ''}</span></div>
+    <div class="qcard"><div class="artbox">${Art.svg('ktrafo', { phi: t.phi, a: t.a, b: t.b, x: t.x, y: t.y })}</div>
+      <div class="q kt-q">${Trafo.text(t)}</div>
+      <form class="kt-form" id="tff" autocomplete="off">${keys.map((k, j) => `<label class="kt-in"><span>${k}<sub>WE,P</sub> =</span><input class="tinp" data-j="${j}" inputmode="decimal" placeholder="?" enterkeyhint="${j < 2 ? 'next' : 'done'}"></label>`).join('')}</form>
+      <button class="btn ghost block" id="tfh" style="margin-top:10px">💡 Formel zeigen</button><div id="tfhint"></div>
+    </div><div class="actions" id="tfa"><button class="btn primary big block" id="tfc">Prüfen</button></div>`;
+  const inputs = [...view().querySelectorAll('#tff input')];
+  $('#tfx').onclick = () => modal('Runde beenden?', 'Die bisher gelösten Aufgaben bleiben gezählt.', [['Weiterrechnen', 'btn', null], ['Beenden', 'btn bad', () => { tf.tasks = tf.tasks.slice(0, tf.i); tfResult(); }]]);
+  $('#tfh').onclick = () => { $('#tfhint').innerHTML = TF_FORMEL; $('#tfh').remove(); };
+  const chk = () => {
+    if (tf.phase !== 'q') return;
+    const vals = inputs.map(i => Trafo.parse(i.value)), miss = vals.findIndex(v => isNaN(v));
+    if (miss >= 0) { inputs[miss].focus(); toast('Bitte alle drei Werte als Zahl eintragen (Komma ist ok)'); return; }
+    tf.phase = 'x';
+    const res = keys.map((k, j) => Trafo.check(t, k, vals[j])), nOk = res.filter(Boolean).length, ok = nOk === 3;
+    inputs.forEach((inp, j) => { inp.disabled = true; inp.classList.add(res[j] ? 'ok' : 'no'); });
+    const h = $('#tfh'); if (h) h.remove();
+    S.trafo.n++; if (ok) { S.trafo.ok++; tf.ok++; tf.streak++; } else { tf.streak = 0; tf.wrong.push(t); }
+    const xp = ok ? 10 + (tf.streak >= 3 ? 2 : 0) : nOk; tf.xp += xp; if (xp) { addXP(xp); flyXP('+' + xp); } logAnswer(ok); save();
+    vib(ok ? 12 : [30, 40, 30]);
+    const hints = [...new Set(keys.map((k, j) => res[j] ? '' : Trafo.diag(t, k, vals[j])).filter(Boolean))];
+    const de = Trafo.de;
+    $('#tfa').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><b class="h">${ok ? pick(['Richtig umgerechnet! ✅', 'Stimmt genau! 🎯', 'Sauber gerechnet! 💪']) : nOk ? `${nOk} von 3 richtig` : 'Leider falsch'}</b>
+      ${ok ? '' : `<div>Richtig: X<sub>WE,P</sub> = <b>${de(t.X)}</b> · Y<sub>WE,P</sub> = <b>${de(t.Y)}</b> · Z<sub>WE,P</sub> = <b>${de(t.Z)}</b></div>`}
+      ${hints.map(x => `<div class="kt-hint">${x}</div>`).join('')}
+      <div class="sol">📝 <b>Lösungsweg:</b>${Trafo.sol(t)}</div>
+      <details class="kt-det"${ok ? '' : ' open'}><summary>Skizze: So kommt man zu P</summary><div class="artbox">${Art.svg('ktrafo', { phi: t.phi, a: t.a, b: t.b, x: t.x, y: t.y, step: 4 })}</div><div class="muted" style="font-size:.82rem;margin-top:6px"><span class="kt-c-v">lila</span>: Verschiebung · <span class="kt-c-x">rot</span>: entlang X<sub>RB</sub> · <span class="kt-c-y">grün</span>: entlang Y<sub>RB</sub></div></details></div>
+      <button class="btn primary big block" id="tfn">${tf.i + 1 < tf.tasks.length ? 'Nächste Aufgabe' : 'Ergebnis ansehen'}</button>`;
+    $('#tfn').onclick = () => { tf.i++; tf.phase = 'q'; tfDraw(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    setTimeout(() => { const n = $('#tfn'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+  };
+  inputs.forEach((inp, j) => inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (inputs[j + 1] && !inputs[j + 1].value) inputs[j + 1].focus(); else chk(); } });
+  $('#tff').onsubmit = e => { e.preventDefault(); chk(); };
+  $('#tfc').onclick = chk;
+}
+function tfResult() {
+  const n = tf.tasks.length, pct = n ? Math.round(tf.ok / n * 100) : 0, mins = Math.max(1, Math.round((Date.now() - tf.start) / 60000));
+  if (!tf.saved) { tf.saved = true; if (n) { S.trafo.rounds++; if (n === 5) S.trafo.best = Math.max(S.trafo.best, tf.ok); } save(); }
+  $('#app').classList.remove('focus');
+  view().innerHTML = `<div class="result"><div class="big-emoji">${pct >= 90 ? '🏆' : pct >= 60 ? '📐' : '🧭'}</div><h2>${pct >= 90 ? 'Koordinaten-Profi!' : pct >= 60 ? 'Stark gerechnet!' : n ? 'Weiter üben – das wird!' : 'Runde beendet'}</h2>
+    <div class="muted">KS umrechnen</div>
+    ${ring(pct, 'richtig', 150)}
+    <div class="statgrid"><div class="stat"><b>${tf.ok}/${n}</b><span>richtig</span></div><div class="stat"><b>+${tf.xp}</b><span>XP</span></div><div class="stat"><b>${S.trafo.best}/5</b><span>Bestwert</span></div></div>
+    <div class="stack" style="margin-top:18px"><button class="btn primary big block" id="tfa2">Neue Aufgaben</button><button class="btn block" id="tfe2">${ico('book')} Erklärung nochmal ansehen</button><button class="btn ghost block" id="tfh2">Zur Startseite</button></div>
+    ${tf.wrong.length ? `<div class="wrongs"><div class="sec-title">Lösungswege zum Nachlesen</div>${tf.wrong.map(t => `<div class="wrong"><div class="wq">${strip(Trafo.text(t))}</div><div class="wa">X<sub>WE,P</sub> = ${Trafo.de(t.X)} · Y<sub>WE,P</sub> = ${Trafo.de(t.Y)} · Z<sub>WE,P</sub> = ${Trafo.de(t.Z)}</div></div>`).join('')}</div>` : ''}
+    <p class="muted" style="font-size:.78rem;margin-top:18px">⏱ ca. ${mins} Min</p></div>`;
+  if (pct >= 80 && n) confetti();
+  $('#tfa2').onclick = () => { tf = tfNew(); go('#/trafo/run'); };
+  $('#tfe2').onclick = () => { tf = null; go('#/note/ktrafo'); };
+  $('#tfh2').onclick = () => { tf = null; go('#/'); };
+  checkBadges();
+}
+// Schritt-für-Schritt-Erklärung in der Mitschrift (Tafelbeispiel)
+function mountTrafoSteps(el) {
+  if (!el) return;
+  let k = 0;
+  const last = KT_STEPS.length - 1;
+  const draw = () => {
+    const st = KT_STEPS[k];
+    el.innerHTML = `<div class="card kt-steps"><div class="kt-sh"><b>${st.t}</b><span class="muted" style="font-size:.8rem">Schritt ${k} von ${last}</span></div>
+      <div class="artbox">${Art.svg('ktrafo', { step: k, res: k === last })}</div>
+      <div class="kt-dots">${KT_STEPS.map((_, j) => `<i class="${j === k ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="kt-st">${st.h}</div>
+      <div class="btngrid"><button class="btn" data-d="-1"${k ? '' : ' disabled'}>← Zurück</button><button class="btn primary" data-d="1">${k < last ? 'Weiter →' : '↺ Von vorn'}</button></div></div>`;
+    el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const d = +b.dataset.d; k = d > 0 && k === last ? 0 : Math.max(0, k + d); draw(); vib(5); });
+  };
+  draw();
 }
 
 // ───────────── Getriebe-Labor: Harmonic-Drive-Simulator & Stufen-Baukasten ─────────────
@@ -3391,6 +3747,7 @@ function me() {
   <div class="card" style="padding:4px 18px">
     <div class="setrow"><div class="lbl">Design</div><div class="minisel" id="theme">${[['auto', 'Auto'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-th="${k}" class="${S.settings.theme === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="setrow"><div class="lbl">Ergänzungswissen<small>${nz} Zusatzkarten, die über die Mitschrift hinausgehen (nie in der Prüfung)</small></div>${sw('extra', S.settings.extra)}</div>
+    <div class="setrow"><div class="lbl">KA-Hinweis Kap. 2.4<small>Kasten „Klassenarbeit“ auf der Startseite</small></div>${sw('ka', S.settings.ka)}</div>
     <div class="setrow"><div class="lbl">Vibration<small>Feedback bei Antworten (Android)</small></div>${sw('vibrate', S.settings.vibrate)}</div>
   </div>
   <div class="sec-title">Deine Karten</div>

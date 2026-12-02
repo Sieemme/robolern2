@@ -15,14 +15,14 @@ const TYPE_LABEL = { flash: 'Karteikarte', mc: 'Auswahl', tf: 'Richtig / Falsch'
 const PRIO = c => (c.z ? 1 : 0);                 // Ergänzungen zuletzt
 const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
 const TOPIC = Object.fromEntries(TOPICS.map(t => [t.id, t]));
-const APP_VERSION = '1.0 · Stand 02.12.2026';
+const APP_VERSION = '1.1 · Stand 02.12.2026';
 
 // ───────────── Speicher ─────────────
 const defaults = () => ({
   cards: {}, xp: 0, streak: { n: 0, last: null, best: 0 }, days: {}, best: { blitz: 0, exam: null },
-  rech: { n: 0, ok: 0, rounds: 0, best: 0 }, sk: {}, kw: { n: 0, best: 0 }, badges: {},
+  rech: { n: 0, ok: 0, rounds: 0, best: 0 }, trafo: { n: 0, ok: 0, rounds: 0, best: 0 }, sk: {}, kw: { n: 0, best: 0 }, badges: {},
   faden: {}, memo: { n: 0, best: 0 }, hidden: {}, saved: {}, sim: 0,
-  settings: { theme: 'auto', vibrate: true, mins: 5, extra: false, cover: false, skmode: 'e' },
+  settings: { theme: 'auto', vibrate: true, mins: 5, extra: false, cover: false, skmode: 'e', ka: true },
 });
 let S = load();
 function load() {
@@ -30,7 +30,7 @@ function load() {
     const r = JSON.parse(localStorage.getItem(STORE));
     if (r) {
       const d = defaults();
-      return { ...d, ...r, streak: { ...d.streak, ...(r.streak || {}) }, settings: { ...d.settings, ...(r.settings || {}) }, best: { ...d.best, ...(r.best || {}) }, rech: { ...d.rech, ...(r.rech || {}) }, kw: { ...d.kw, ...(r.kw || {}) }, faden: { ...(r.faden || {}) }, hidden: { ...(r.hidden || {}) }, saved: { ...(r.saved || {}) }, memo: { ...d.memo, ...(r.memo || {}) }, badges: { ...(r.badges || {}) }, sk: { ...(r.sk || {}) } };
+      return { ...d, ...r, streak: { ...d.streak, ...(r.streak || {}) }, settings: { ...d.settings, ...(r.settings || {}) }, best: { ...d.best, ...(r.best || {}) }, rech: { ...d.rech, ...(r.rech || {}) }, trafo: { ...d.trafo, ...(r.trafo || {}) }, kw: { ...d.kw, ...(r.kw || {}) }, faden: { ...(r.faden || {}) }, hidden: { ...(r.hidden || {}) }, saved: { ...(r.saved || {}) }, memo: { ...d.memo, ...(r.memo || {}) }, badges: { ...(r.badges || {}) }, sk: { ...(r.sk || {}) } };
     }
   } catch (e) { /* privat/gesperrt */ }
   return defaults();
@@ -163,6 +163,7 @@ const BADGES = [
   { id: 'konstr', e: '📐', n: 'Konstrukteur:in', d: 'alle Skizzen frei beschriftet (✍️ mind. 2 ★)', t: () => SKIZZEN.every(s => (S.sk[s.id] || {}).p >= 2) },
   { id: 'rech', e: '🧮', n: 'Rechenkünstler:in', d: '25 Aufgaben richtig gerechnet', t: () => S.rech.ok >= 25 },
   { id: 'rech8', e: '🎯', n: 'Volltreffer', d: 'Rechenrunde 8 von 8', t: () => S.rech.best >= 8 },
+  { id: 'trafo', e: '📍', n: 'Koordinaten-Profi', d: 'KS-Runde 5 von 5 richtig', t: () => S.trafo.best >= 5 },
   { id: 'sim', e: '⚙️', n: 'Getriebe-Tüftler:in', d: '100 Umdrehungen im Simulator', t: () => S.sim >= 100 },
   { id: 'memo', e: '🃏', n: 'Begriffe-Ass', d: 'Memory in höchstens 9 Zügen', t: () => S.memo.best > 0 && S.memo.best <= 9 },
   { id: 'alle', e: '🧭', n: 'Entdecker:in', d: `alle ${TOPICS.length} Themen geübt`, t: () => TOPICS.every(tp => CARDS.some(c => c.topic === tp.id && st(c.id).n > 0)) },
@@ -204,12 +205,12 @@ function startLearn({ n, topic, ids, title, all, pool: given } = {}) {
   sess = { kind: 'learn', title: title || (topic ? TOPIC[topic].name : 'Schnelle Runde'), queue, i: 0, total: queue.length, res: [], again: new Set(), xp: 0, start: Date.now() };
   go('#/learn');
 }
-function startExam() {
+function startExam({ topics, title } = {}) {
   const byTopic = {};
-  CARDS.filter(c => !S.hidden[c.id] && !c.z && !['flash', 'say'].includes(c.t)).forEach(c => (byTopic[c.topic] = byTopic[c.topic] || []).push(c.id));
+  CARDS.filter(c => !S.hidden[c.id] && !c.z && !['flash', 'say'].includes(c.t) && (!topics || topics.includes(c.topic))).forEach(c => (byTopic[c.topic] = byTopic[c.topic] || []).push(c.id));
   const lists = Object.values(byTopic).map(l => shuffle(l)), queue = [];
   while (queue.length < 20 && lists.some(l => l.length)) shuffle(lists).forEach(l => { if (l.length && queue.length < 20) queue.push(l.pop()); });
-  sess = { kind: 'exam', title: 'Prüfungssimulation', queue: shuffle(queue), i: 0, total: queue.length, res: [], again: new Set(), xp: 0, start: Date.now() };
+  sess = { kind: 'exam', ka: !!topics, title: title || 'Prüfungssimulation', queue: shuffle(queue), i: 0, total: queue.length, res: [], again: new Set(), xp: 0, start: Date.now() };
   go('#/learn');
 }
 
@@ -218,13 +219,13 @@ const view = () => $('#view');
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
 function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
-  const focus = ['learn', 'blitz'].includes(name) || (['kreuz', 'memory', 'rechnen'].includes(name) && arg === 'run') || (['faden', 'skizzen'].includes(name) && !!arg);
+  const focus = ['learn', 'blitz'].includes(name) || (['kreuz', 'memory', 'rechnen', 'trafo'].includes(name) && arg === 'run') || (['faden', 'skizzen'].includes(name) && !!arg);
   $('#app').classList.toggle('focus', focus);
-  const tab = { topic: 'topics', cards: 'topics', note: 'notes', kreuz: 'spiele', blitz: 'spiele', memory: 'spiele', skizzen: 'spiele', rechnen: 'spiele', labor: 'spiele', faden: 'home', learn: 'home', merk: 'home', hidden: 'me' }[name] || name || 'home';
+  const tab = { topic: 'topics', cards: 'topics', note: 'notes', kreuz: 'spiele', blitz: 'spiele', memory: 'spiele', skizzen: 'spiele', rechnen: 'spiele', trafo: 'spiele', labor: 'spiele', faden: 'home', learn: 'home', merk: 'home', hidden: 'me' }[name] || name || 'home';
   document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   clearInterval(blitz.timer);
   if (sim.raf) { cancelAnimationFrame(sim.raf); sim.raf = null; }
-  const r = { '': home, home, topics, topic, cards: cardList, notes, note, me, learn: learnView, blitz: blitzView, spiele, kreuz: kwView, faden: fadenView, memory: memView, merk, hidden: hiddenView, skizzen: skView, rechnen: reView, labor: laborView }[name || ''] || home;
+  const r = { '': home, home, topics, topic, cards: cardList, notes, note, me, learn: learnView, blitz: blitzView, spiele, kreuz: kwView, faden: fadenView, memory: memView, merk, hidden: hiddenView, skizzen: skView, rechnen: reView, trafo: trafoView, labor: laborView }[name || ''] || home;
   r(arg);
   if (!focus) window.scrollTo(0, 0);
 }
@@ -251,6 +252,7 @@ function home() {
     <button class="btn primary big block" id="quick">${ico('play')} ${ts.due ? `${Math.min(ts.due, n)} fällige Karten lernen` : ts.neu ? 'Schnelle Runde starten' : 'Freie Wiederholung'}</button>
     <div class="seg" id="mins">${[5, 10, 15].map(m => `<button data-m="${m}" class="${S.settings.mins === m ? 'on' : ''}">${m} Min · ${SIZES[m]}</button>`).join('')}</div>
   </section>
+  ${kaCta()}
   ${fadenCta()}
   ${prioCards()}
   ${merkCta()}
@@ -282,6 +284,7 @@ function home() {
   const w = $('#weak'); if (w) w.onclick = () => startLearn({ ids: weak.map(c => c.id), title: 'Schwachstellen' });
   $('#bdg').onclick = () => go('#/me');
   $('#fcta').onclick = () => go('#/faden');
+  bindKa();
   view().querySelectorAll('[data-prio]').forEach(b => b.onclick = () => { const p = b.dataset.prio; startLearn({ pool: CARDS.filter(c => c.t === p), title: p === 'say' ? 'Wortlaut aus der Mitschrift' : 'Fachbegriffe', n: 10 }); });
   checkBadges();
 }
@@ -308,6 +311,7 @@ function topic(id) {
     ${sks.map(x => `<button class="btn block" data-sk="${x.id}">🖊️ Skizze beschriften: ${x.t}</button>`).join('')}
     ${calc ? '<button class="btn block" id="tr">🧮 Übersetzung rechnen</button>' : ''}
     ${id === 'harmonic' ? '<button class="btn block" id="tsim">⚙️ Harmonic-Drive-Simulator</button>' : ''}
+    ${['ks2', 'trafo'].includes(id) ? '<button class="btn block" id="ttf">📐 KS umrechnen (wie an der Tafel)</button>' : ''}
     <button class="btn ghost block" id="tc">Alle Karten ansehen${nh ? ` · 🚫 ${nh} ausgeblendet` : ''}</button>
   </div>`;
   $('#tl').onclick = () => startLearn({ topic: id, n: 12 });
@@ -317,6 +321,7 @@ function topic(id) {
   view().querySelectorAll('[data-sk]').forEach(b => b.onclick = () => go('#/skizzen/' + b.dataset.sk));
   const tr = $('#tr'); if (tr) tr.onclick = () => go('#/rechnen');
   const ts = $('#tsim'); if (ts) ts.onclick = () => go('#/labor');
+  const ttf = $('#ttf'); if (ttf) ttf.onclick = () => go('#/trafo');
 }
 function answerText(c) {
   if (c.t === 'flash' || c.t === 'say') return fmt(c.a);
@@ -388,6 +393,7 @@ function note(id) {
   const ca = $('#covall'); if (ca) ca.onclick = () => view().querySelectorAll('#nt mark.kw').forEach(m => m.classList.add('open'));
   $('#nt').onclick = e => { const m = e.target.closest('mark.kw'); if (m && $('#nt').classList.contains('cover')) { m.classList.toggle('open'); vib(5); } };
   if (id === 'harmonic') mountSim($('#simslot'));
+  if (id === 'ktrafo') { mountTrafoSteps($('#ktslot')); $('#ktgo').onclick = () => go('#/trafo'); }
 }
 
 // ───────────── Lernen / Prüfung ─────────────
@@ -507,7 +513,7 @@ function rNum(c, body, act, done, exam) {
   let checked = false;
   const check = () => {
     if (checked) return;
-    const inp = $('#ni'), v = Rechner.parse(inp.value);
+    const inp = $('#ni'), v = Rechner.parse(inp.value, c.dec);
     if (isNaN(v)) { inp.focus(); toast('Bitte eine Zahl eingeben (Komma ist ok)'); return; }
     checked = true;
     const ok = Rechner.check(c, v);
@@ -628,7 +634,7 @@ function grade(p) { return p >= 92 ? [1, 'sehr gut'] : p >= 81 ? [2, 'gut'] : p 
 function showResult() {
   const r = sess.res, ok = r.filter(x => x.ok).length, pct = r.length ? Math.round(ok / r.length * 100) : 0, exam = sess.kind === 'exam';
   const wrong = r.filter(x => !x.ok).map(x => CARD[x.id]), mins = Math.max(1, Math.round((Date.now() - sess.start) / 60000));
-  if (exam && r.length >= sess.total) { S.best.exam = Math.max(S.best.exam || 0, pct); if (!sess.bonusGiven) { sess.bonusGiven = true; addXP(ok * 8); sess.xp = ok * 8; } save(); }
+  if (exam && r.length >= sess.total) { if (sess.ka) S.best.ka = Math.max(S.best.ka || 0, pct); else S.best.exam = Math.max(S.best.exam || 0, pct); if (!sess.bonusGiven) { sess.bonusGiven = true; addXP(ok * 8); sess.xp = ok * 8; } save(); }
   const g = grade(pct), emoji = pct >= 90 ? '🏆' : pct >= 70 ? '🎉' : pct >= 50 ? '💪' : '📚';
   const msg = pct >= 90 ? 'Überragend!' : pct >= 70 ? 'Starke Runde!' : pct >= 50 ? 'Gut dabei – dranbleiben!' : 'Übung macht den Meister!';
   view().innerHTML = `<div class="result"><div class="big-emoji">${emoji}</div><h2>${msg}</h2><div class="muted">${sess.title}</div>
@@ -645,7 +651,8 @@ function showResult() {
   $('#app').classList.remove('focus');
   if (pct >= 70 && r.length) confetti();
   const w = $('#rw'); if (w) w.onclick = () => startLearn({ ids: wrong.map(c => c.id), title: 'Fehler wiederholen' });
-  $('#ra').onclick = () => exam ? startExam() : startLearn({});
+  const ka = sess.ka;
+  $('#ra').onclick = () => exam ? startExam(ka ? KA_EXAM : {}) : startLearn({});
   $('#rh').onclick = () => { sess = null; go('#/'); };
   checkBadges();
 }
@@ -656,6 +663,7 @@ function spiele() {
   <div class="tlist">
     <button class="titem" data-go="#/skizzen"><div class="thumb">${Art.svg('skizze')}</div><div class="grow"><b>Skizzen beschriften</b><div class="meta" style="margin:2px 0 0">${SKIZZEN.length} Skizzen aus der Mitschrift – Begriffe zuordnen oder selbst eintippen · ${skTotal()} ★</div></div><span class="go">${ico('play')}</span></button>
     <button class="titem" data-go="#/rechnen"><div class="thumb">${Art.svg('rechner')}</div><div class="grow"><b>Übersetzung rechnen</b><div class="meta" style="margin:2px 0 0">Zufallsaufgaben: i, Drehzahlen, 1/min ↔ 1/s, mehrstufig, Harmonic-Drive – mit Lösungsweg${S.rech.n ? ` · ${S.rech.ok} richtig` : ''}</div></div><span class="go">${ico('play')}</span></button>
+    <button class="titem" data-go="#/trafo"><div class="thumb">${Art.svg('ktrafo')}</div><div class="grow"><b>KS umrechnen</b><div class="meta" style="margin:2px 0 0">Koordinatentransformation wie an der Tafel: P vom Roboterbasis-KS ins Welt-KS – mit Lösungsweg${S.trafo.n ? ` · ${S.trafo.ok} richtig` : ''}</div></div><span class="go">${ico('play')}</span></button>
     <button class="titem" data-go="#/labor"><div class="thumb">${Art.svg('hdf')}</div><div class="grow"><b>Getriebe-Labor</b><div class="meta" style="margin:2px 0 0">Harmonic-Drive-Simulator („2 Zähne zurück“) und Stufen-Baukasten</div></div><span class="go">${ico('play')}</span></button>
     <button class="titem" data-go="#/faden"><div class="thumb emo">🧭</div><div class="grow"><b>Der rote Faden</b><div class="meta" style="margin:2px 0 0">6 Stationen: vom Motor bis zur Bahn – erst das große Ganze · ${fadenDone()}/${FADEN.length} geschafft</div></div><span class="go">${ico('play')}</span></button>
     <button class="titem" data-go="#/memory"><div class="thumb emo">🃏</div><div class="grow"><b>Begriffe-Memory</b><div class="meta" style="margin:2px 0 0">Begriff und Bedeutung finden${S.memo.n ? ` · Bestwert ${S.memo.best} Züge` : ''}</div></div><span class="go">${ico('play')}</span></button>
@@ -911,6 +919,113 @@ function reResult() {
   $('#ra2').onclick = () => { re = { tasks: Rechner.round(8), i: 0, ok: 0, xp: 0, streak: 0, wrong: [], start: Date.now(), phase: 'q' }; go('#/rechnen/run'); };
   $('#rh').onclick = () => { re = null; go('#/'); };
   checkBadges();
+}
+
+// ───────────── Klassenarbeit (Tafel: „KA – Stoff Kap. 2.4, Hilfsmittel TR“) ─────────────
+const KA_EXAM = { topics: KA_TOPICS, title: 'KA-Simulation Kap. 2.4' };
+function kaCta() {
+  if (!S.settings.ka) return '';
+  return `<div class="card ka-cta"><div class="row" style="gap:12px;align-items:flex-start"><div class="ka-e">📢</div><div class="grow"><b>Klassenarbeit: Stoff Kap. 2.4</b><div class="muted" style="font-size:.84rem;line-height:1.4;margin-top:2px">Koordinatensysteme + Koordinatentransformation (Tafel). Hilfsmittel: <b>Taschenrechner</b> – auf DEG stellen!</div></div><button class="ka-off" id="kaoff" aria-label="Hinweis ausblenden">ausblenden</button></div>
+    <div class="btngrid" style="margin-top:12px"><button class="btn" id="ka1">📘 Kap. 2.4 lernen</button><button class="btn" id="ka2">📐 KS umrechnen</button></div>
+    <button class="btn primary block" id="ka3" style="margin-top:8px">${ico('exam')} KA simulieren (nur Kap. 2.4)${S.best.ka != null ? ` · Bestwert ${S.best.ka}%` : ''}</button></div>`;
+}
+function bindKa() {
+  const a = $('#ka1'); if (!a) return;
+  a.onclick = () => startLearn({ pool: CARDS.filter(c => KA_TOPICS.includes(c.topic)), title: 'KA: Kap. 2.4', n: 15 });
+  $('#ka2').onclick = () => go('#/trafo');
+  $('#ka3').onclick = () => startExam(KA_EXAM);
+  $('#kaoff').onclick = () => modal('KA-Hinweis ausblenden?', 'Du findest „KS umrechnen“ weiter unter Üben & Spielen. Im Profil kannst du den Hinweis wieder einschalten.', [['Abbrechen', 'btn', null], ['Ausblenden', 'btn primary', () => { S.settings.ka = false; save(); home(); }]]);
+}
+
+// ───────────── KS umrechnen: Koordinatentransformation wie an der Tafel ─────────────
+let tf = null;
+const tfNew = () => ({ tasks: Trafo.round(5, !S.trafo.n), i: 0, ok: 0, xp: 0, streak: 0, wrong: [], start: Date.now(), phase: 'q' });
+function trafoView(arg) {
+  if (arg === 'run') return tf ? tfDraw() : go('#/trafo');
+  tf = null;
+  view().innerHTML = `<div class="top"><button class="iconbtn" onclick="location.hash='#/spiele'">${ico('back')}</button><h2>KS umrechnen</h2></div>
+  <div class="card nt-hero" style="text-align:center"><div class="artbox" style="max-width:360px;margin:0 auto">${Art.svg('ktrafo')}</div>
+    <p style="margin:12px 0 0">Wie an der Tafel: Punkt <b>P</b> ist im <b>Roboterbasis-KS</b> gegeben. Berechne seine Koordinaten im <b>Welt-KS</b>. 5 Aufgaben – nach jeder siehst du den Lösungsweg.</p>
+    <div class="statgrid" style="margin-top:14px"><div class="stat"><b>${S.trafo.ok}</b><span>richtig</span></div><div class="stat"><b>${S.trafo.n ? Math.round(S.trafo.ok / S.trafo.n * 100) : 0}%</b><span>Quote</span></div><div class="stat"><b>${S.trafo.best}/5</b><span>beste Runde</span></div></div></div>
+  <div class="card" style="margin-top:12px"><b>Formeln von der Tafel</b>${TF_FORMEL}</div>
+  <div class="ex">🧮 Taschenrechner auf <b>DEG</b> (Grad) stellen! Test: sin 30 = 0,5. Runde auf 3 Nachkommastellen – wie an der Tafel.</div>
+  <button class="btn primary big block" id="tfs" style="margin-top:14px">📐 Los geht’s (5 Aufgaben)</button>
+  <button class="btn block" id="tfe" style="margin-top:10px">${ico('book')} Erklärung Schritt für Schritt</button>`;
+  $('#tfs').onclick = () => { tf = tfNew(); go('#/trafo/run'); };
+  $('#tfe').onclick = () => go('#/note/ktrafo');
+}
+function tfDraw() {
+  if (tf.i >= tf.tasks.length) return tfResult();
+  $('#app').classList.add('focus');
+  const t = tf.tasks[tf.i], keys = ['X', 'Y', 'Z'];
+  view().innerHTML = `<div class="sbar"><button class="iconbtn" id="tfx">${ico('x')}</button><div class="bar"><i style="width:${tf.i / tf.tasks.length * 100}%"></i></div><div class="cnt">${tf.i + 1}/${tf.tasks.length}</div></div>
+    <div class="dscore"><span class="pts">📐 ${tf.ok} richtig</span><span>${tf.streak >= 2 ? `🔥 ${tf.streak} in Folge` : ''}</span></div>
+    <div class="qcard"><div class="artbox">${Art.svg('ktrafo', { phi: t.phi, a: t.a, b: t.b, x: t.x, y: t.y })}</div>
+      <div class="q kt-q">${Trafo.text(t)}</div>
+      <form class="kt-form" id="tff" autocomplete="off">${keys.map((k, j) => `<label class="kt-in"><span>${k}<sub>WE,P</sub> =</span><input class="tinp" data-j="${j}" inputmode="decimal" placeholder="?" enterkeyhint="${j < 2 ? 'next' : 'done'}"></label>`).join('')}</form>
+      <button class="btn ghost block" id="tfh" style="margin-top:10px">💡 Formel zeigen</button><div id="tfhint"></div>
+    </div><div class="actions" id="tfa"><button class="btn primary big block" id="tfc">Prüfen</button></div>`;
+  const inputs = [...view().querySelectorAll('#tff input')];
+  $('#tfx').onclick = () => modal('Runde beenden?', 'Die bisher gelösten Aufgaben bleiben gezählt.', [['Weiterrechnen', 'btn', null], ['Beenden', 'btn bad', () => { tf.tasks = tf.tasks.slice(0, tf.i); tfResult(); }]]);
+  $('#tfh').onclick = () => { $('#tfhint').innerHTML = TF_FORMEL; $('#tfh').remove(); };
+  const chk = () => {
+    if (tf.phase !== 'q') return;
+    const vals = inputs.map(i => Trafo.parse(i.value)), miss = vals.findIndex(v => isNaN(v));
+    if (miss >= 0) { inputs[miss].focus(); toast('Bitte alle drei Werte als Zahl eintragen (Komma ist ok)'); return; }
+    tf.phase = 'x';
+    const res = keys.map((k, j) => Trafo.check(t, k, vals[j])), nOk = res.filter(Boolean).length, ok = nOk === 3;
+    inputs.forEach((inp, j) => { inp.disabled = true; inp.classList.add(res[j] ? 'ok' : 'no'); });
+    const h = $('#tfh'); if (h) h.remove();
+    S.trafo.n++; if (ok) { S.trafo.ok++; tf.ok++; tf.streak++; } else { tf.streak = 0; tf.wrong.push(t); }
+    const xp = ok ? 10 + (tf.streak >= 3 ? 2 : 0) : nOk; tf.xp += xp; if (xp) { addXP(xp); flyXP('+' + xp); } logAnswer(ok); save();
+    vib(ok ? 12 : [30, 40, 30]);
+    const hints = [...new Set(keys.map((k, j) => res[j] ? '' : Trafo.diag(t, k, vals[j])).filter(Boolean))];
+    const de = Trafo.de;
+    $('#tfa').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><b class="h">${ok ? pick(['Richtig umgerechnet! ✅', 'Stimmt genau! 🎯', 'Sauber gerechnet! 💪']) : nOk ? `${nOk} von 3 richtig` : 'Leider falsch'}</b>
+      ${ok ? '' : `<div>Richtig: X<sub>WE,P</sub> = <b>${de(t.X)}</b> · Y<sub>WE,P</sub> = <b>${de(t.Y)}</b> · Z<sub>WE,P</sub> = <b>${de(t.Z)}</b></div>`}
+      ${hints.map(x => `<div class="kt-hint">${x}</div>`).join('')}
+      <div class="sol">📝 <b>Lösungsweg:</b>${Trafo.sol(t)}</div>
+      <details class="kt-det"${ok ? '' : ' open'}><summary>Skizze: So kommt man zu P</summary><div class="artbox">${Art.svg('ktrafo', { phi: t.phi, a: t.a, b: t.b, x: t.x, y: t.y, step: 4 })}</div><div class="muted" style="font-size:.82rem;margin-top:6px"><span class="kt-c-v">lila</span>: Verschiebung · <span class="kt-c-x">rot</span>: entlang X<sub>RB</sub> · <span class="kt-c-y">grün</span>: entlang Y<sub>RB</sub></div></details></div>
+      <button class="btn primary big block" id="tfn">${tf.i + 1 < tf.tasks.length ? 'Nächste Aufgabe' : 'Ergebnis ansehen'}</button>`;
+    $('#tfn').onclick = () => { tf.i++; tf.phase = 'q'; tfDraw(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    setTimeout(() => { const n = $('#tfn'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+  };
+  inputs.forEach((inp, j) => inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (inputs[j + 1] && !inputs[j + 1].value) inputs[j + 1].focus(); else chk(); } });
+  $('#tff').onsubmit = e => { e.preventDefault(); chk(); };
+  $('#tfc').onclick = chk;
+}
+function tfResult() {
+  const n = tf.tasks.length, pct = n ? Math.round(tf.ok / n * 100) : 0, mins = Math.max(1, Math.round((Date.now() - tf.start) / 60000));
+  if (!tf.saved) { tf.saved = true; if (n) { S.trafo.rounds++; if (n === 5) S.trafo.best = Math.max(S.trafo.best, tf.ok); } save(); }
+  $('#app').classList.remove('focus');
+  view().innerHTML = `<div class="result"><div class="big-emoji">${pct >= 90 ? '🏆' : pct >= 60 ? '📐' : '🧭'}</div><h2>${pct >= 90 ? 'Koordinaten-Profi!' : pct >= 60 ? 'Stark gerechnet!' : n ? 'Weiter üben – das wird!' : 'Runde beendet'}</h2>
+    <div class="muted">KS umrechnen</div>
+    ${ring(pct, 'richtig', 150)}
+    <div class="statgrid"><div class="stat"><b>${tf.ok}/${n}</b><span>richtig</span></div><div class="stat"><b>+${tf.xp}</b><span>XP</span></div><div class="stat"><b>${S.trafo.best}/5</b><span>Bestwert</span></div></div>
+    <div class="stack" style="margin-top:18px"><button class="btn primary big block" id="tfa2">Neue Aufgaben</button><button class="btn block" id="tfe2">${ico('book')} Erklärung nochmal ansehen</button><button class="btn ghost block" id="tfh2">Zur Startseite</button></div>
+    ${tf.wrong.length ? `<div class="wrongs"><div class="sec-title">Lösungswege zum Nachlesen</div>${tf.wrong.map(t => `<div class="wrong"><div class="wq">${strip(Trafo.text(t))}</div><div class="wa">X<sub>WE,P</sub> = ${Trafo.de(t.X)} · Y<sub>WE,P</sub> = ${Trafo.de(t.Y)} · Z<sub>WE,P</sub> = ${Trafo.de(t.Z)}</div></div>`).join('')}</div>` : ''}
+    <p class="muted" style="font-size:.78rem;margin-top:18px">⏱ ca. ${mins} Min</p></div>`;
+  if (pct >= 80 && n) confetti();
+  $('#tfa2').onclick = () => { tf = tfNew(); go('#/trafo/run'); };
+  $('#tfe2').onclick = () => { tf = null; go('#/note/ktrafo'); };
+  $('#tfh2').onclick = () => { tf = null; go('#/'); };
+  checkBadges();
+}
+// Schritt-für-Schritt-Erklärung in der Mitschrift (Tafelbeispiel)
+function mountTrafoSteps(el) {
+  if (!el) return;
+  let k = 0;
+  const last = KT_STEPS.length - 1;
+  const draw = () => {
+    const st = KT_STEPS[k];
+    el.innerHTML = `<div class="card kt-steps"><div class="kt-sh"><b>${st.t}</b><span class="muted" style="font-size:.8rem">Schritt ${k} von ${last}</span></div>
+      <div class="artbox">${Art.svg('ktrafo', { step: k, res: k === last })}</div>
+      <div class="kt-dots">${KT_STEPS.map((_, j) => `<i class="${j === k ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="kt-st">${st.h}</div>
+      <div class="btngrid"><button class="btn" data-d="-1"${k ? '' : ' disabled'}>← Zurück</button><button class="btn primary" data-d="1">${k < last ? 'Weiter →' : '↺ Von vorn'}</button></div></div>`;
+    el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const d = +b.dataset.d; k = d > 0 && k === last ? 0 : Math.max(0, k + d); draw(); vib(5); });
+  };
+  draw();
 }
 
 // ───────────── Getriebe-Labor: Harmonic-Drive-Simulator & Stufen-Baukasten ─────────────
@@ -1269,6 +1384,7 @@ function me() {
   <div class="card" style="padding:4px 18px">
     <div class="setrow"><div class="lbl">Design</div><div class="minisel" id="theme">${[['auto', 'Auto'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-th="${k}" class="${S.settings.theme === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="setrow"><div class="lbl">Ergänzungswissen<small>${nz} Zusatzkarten, die über die Mitschrift hinausgehen (nie in der Prüfung)</small></div>${sw('extra', S.settings.extra)}</div>
+    <div class="setrow"><div class="lbl">KA-Hinweis Kap. 2.4<small>Kasten „Klassenarbeit“ auf der Startseite</small></div>${sw('ka', S.settings.ka)}</div>
     <div class="setrow"><div class="lbl">Vibration<small>Feedback bei Antworten (Android)</small></div>${sw('vibrate', S.settings.vibrate)}</div>
   </div>
   <div class="sec-title">Deine Karten</div>

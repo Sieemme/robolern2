@@ -1,7 +1,7 @@
 /* Service Worker: speichert die komplette App auf dem Gerät → funktioniert offline.
    Strategie: sofort aus dem Speicher antworten, im Hintergrund neue Version holen (stale-while-revalidate).
    Nach jeder Änderung an der App: VERSION hochzählen. */
-const VERSION = 'robolern2-v1';
+const VERSION = 'robolern2-v2';
 const ASSETS = ['./', 'index.html', 'app.css', 'art.js', 'data.js', 'games.js', 'app.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 

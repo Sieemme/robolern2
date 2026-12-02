@@ -281,6 +281,78 @@ const Art = (() => {
   };
 
   // ── Robotersteuerung: Blockschaltbild ──
+  // ── Koordinatentransformation (Tafel, „2. Beispiel“): RB-KS gegenüber dem WE-KS um (a | b) verschoben und um φ um die Z-Achse gedreht ──
+  //   o.phi, o.a, o.b = Lage des RB-KS · o.x, o.y = Punkt P im RB-KS
+  //   o.step: 0 Tafelbild · 1 Verschiebung · 2 entlang X_RB · 3 entlang Y_RB · 4 zusammenzählen · o.res = WE-Koordinaten von P zeigen
+  const dez = n => String(Math.round(n * 1000) / 1000).replace('.', ',').replace('-', '−');
+  const sub = (x, y, m, s, cls = 't10 tb', a = 'middle') => `<text x="${f(x)}" y="${f(y)}" text-anchor="${a}" class="${cls} kt-lab">${esc(m)}<tspan class="tsub" dy="3">${esc(s)}</tspan></text>`;
+  D.ktrafo = (o) => {
+    const phi = o.phi ?? 20, a = o.a ?? 5, b = o.b ?? 2.5, xr = o.x ?? 2, yr = o.y ?? 2.5, step = o.step || 0;
+    const w = phi * Math.PI / 180, c = Math.cos(w), sn = Math.sin(w), ex = [c, sn], ey = [-sn, c];
+    const we = (u, v) => [a + c * u - sn * v, b + sn * u + c * v];          // RB → WE
+    const lx = Math.max(xr, 0) + 1.5, ly = Math.max(yr, 0) + 1.2, P = we(xr, yr), T1 = we(xr, 0);
+    const pts = [[0, 0], [a, b], we(lx, 0), we(0, ly), P, we(Math.min(xr, 0) - .5, 0), we(0, Math.min(yr, 0) - .5), [a + 2.3, b]];
+    const x0 = Math.min(...pts.map(p => p[0])) - 1, x1 = Math.max(...pts.map(p => p[0])) + .75;
+    const y0 = Math.min(...pts.map(p => p[1])) - 1.3, y1 = Math.max(...pts.map(p => p[1])) + .6;
+    const W = 340, m = 12, k = Math.min(46, (W - 2 * m) / (x1 - x0)), H = Math.round((y1 - y0) * k + 2 * m);
+    const X = u => m + (u - x0) * k, Y = v => m + (y1 - v) * k;
+    const L = (p, q, cls) => `<path class="${cls}" d="M${f(X(p[0]))},${f(Y(p[1]))}L${f(X(q[0]))},${f(Y(q[1]))}"/>`;
+    const A = (p, q, cls, len = 7) => arrow(X(p[0]), Y(p[1]), X(q[0]), Y(q[1]), cls, cls + 'h', len);
+    const lab = (p, dx, dy, s, cls = 't9 tb', an = 'middle') => T(X(p[0]) + dx, Y(p[1]) + dy, s, cls + ' kt-lab', an);
+    let s = '';
+    // Punktraster wie an der Tafel
+    for (let u = Math.ceil(x0); u <= x1; u++) for (let v = Math.ceil(y0); v <= y1; v++) s += `<circle class="kt-gd" cx="${f(X(u))}" cy="${f(Y(v))}" r="1.1"/>`;
+    // Hilfslinien und Bemaßung der Verschiebung
+    const dU = a * .42, hv = step === 1 ? ' kt-vt' : '';
+    s += L([dU - .25, b], [a + 2.3, b], 'kt-d') + L([a, b], [a, -.95], 'kt-d') + L([0, 0], [0, -.95], 'kt-d');
+    s += arrow2(X(0), Y(-.8), X(a), Y(-.8)) + T(X(a / 2), Y(-.8) + 13, dez(a), 't10 tb' + hv);
+    s += arrow2(X(dU), Y(0), X(dU), Y(b)) + T(X(dU) - 5, Y(b / 2) + 4, dez(b), 't10 tb kt-lab' + hv, 'end');
+    // Welt-KS
+    const xt = x1 - .3, yt = y1 - .2;
+    s += A([0, 0], [xt, 0], 'kt-we') + A([0, 0], [0, yt], 'kt-we');
+    s += sub(X(xt) - 2, Y(0) - 8, 'X', 'WE', 't10 tb kt-wet', 'end') + sub(X(0) - 8, Y(yt) + 8, 'Y', 'WE', 't10 tb kt-wet', 'end');
+    s += `<path class="kt-tk" d="M${f(X(1))},${f(Y(0) - 4)}v8M${f(X(0) - 4)},${f(Y(1))}h8"/>` + T(X(1), Y(0) + 15, '1', 't9 tb') + T(X(0) - 7, Y(1) + 3.5, '1', 't9 tb', 'end');
+    s += outOf(X(0), Y(0), 5.5, 'z') + sub(X(0) - 9, Y(0) + 4, 'Z', 'WE', 't10 tb kt-wet', 'end');
+    // Roboterbasis-KS (verschoben + gedreht)
+    const tx = we(lx, 0), ty = we(0, ly), t1 = we(1, 0), t2 = we(0, 1);
+    const tick = (p, d) => L([p[0] - d[0] * .13, p[1] - d[1] * .13], [p[0] + d[0] * .13, p[1] + d[1] * .13], 'kt-tk kt-rb');
+    s += A([a, b], tx, 'kt-rb') + A([a, b], ty, 'kt-rb') + tick(t1, ey) + tick(t2, ex);
+    s += sub(X(tx[0]) + ex[0] * 13, Y(tx[1]) - ex[1] * 13 + 4, 'X', 'RB', 't10 tb kt-rbt') + sub(X(ty[0]) + ey[0] * 13 - 2, Y(ty[1]) - ey[1] * 13 + 2, 'Y', 'RB', 't10 tb kt-rbt');
+    s += lab([t1[0] + ey[0] * .36, t1[1] + ey[1] * .36], 0, 3.5, '1', 't9 tb kt-rbt') + lab([t2[0] - ex[0] * .36, t2[1] - ex[1] * .36], 0, 3.5, '1', 't9 tb kt-rbt');
+    s += outOf(X(a), Y(b), 5.5, 'z') + sub(X(a) - 8, Y(b) + 17, 'Z', 'RB', 't10 tb kt-wet', 'end');
+    // Drehwinkel φ
+    if (phi) {
+      const R = 1.05 * k, cx = X(a), cy = Y(b), ax = cx + R * c, ay = cy - R * sn;
+      s += `<path class="kt-ang" d="M${f(cx + R)},${f(cy)}A${f(R)},${f(R)} 0 0 0 ${f(ax)},${f(ay)}"/>` + ah(ax, ay, Math.atan2(-c, -sn), 'kt-angh', 6, 3);
+      s += T(cx + (R + 7) * Math.cos(w / 2), cy - (R + 7) * Math.sin(w / 2) + 4, phi + '°', 't10 tb kt-angt kt-lab', 'start');
+    }
+    // P mit Loten auf die RB-Achsen (Tafelbild)
+    if (step < 2) {
+      s += L(P, T1, 'kt-d') + L(P, we(0, yr), 'kt-d');
+      const d = .22, sx = xr >= 0 ? -1 : 1, sy = yr >= 0 ? 1 : -1;
+      const q1 = [T1[0] + sx * ex[0] * d, T1[1] + sx * ex[1] * d], q2 = [q1[0] + sy * ey[0] * d, q1[1] + sy * ey[1] * d], q3 = [T1[0] + sy * ey[0] * d, T1[1] + sy * ey[1] * d];
+      s += `<path class="kt-ra" d="M${f(X(q1[0]))},${f(Y(q1[1]))}L${f(X(q2[0]))},${f(Y(q2[1]))}L${f(X(q3[0]))},${f(Y(q3[1]))}"/>`;
+    }
+    // Schritt für Schritt: ① Verschiebung · ② entlang X_RB · ③ entlang Y_RB · ④ Ergebnis
+    if (step >= 1) s += A([0, 0], [a, b], 'kt-v', 8);
+    if (step >= 2) {
+      const H1 = [T1[0], b];
+      s += L([a, b], H1, 'kt-cx') + L(H1, T1, 'kt-cx') + A([a, b], T1, 'kt-x', 8);
+      if (step === 2) s += lab([(a + T1[0]) / 2, b], 0, 13, dez(c * xr), 't9 tb kt-xt') + lab([T1[0], (b + T1[1]) / 2], 5, 3.5, dez(sn * xr), 't9 tb kt-xt', 'start');
+    }
+    if (step >= 3) {
+      const H2 = [P[0], T1[1]];
+      s += L(T1, H2, 'kt-cy') + L(H2, P, 'kt-cy') + A(T1, P, 'kt-y', 8);
+      if (step === 3) s += lab([(T1[0] + P[0]) / 2, T1[1]], 0, -5, dez(-sn * yr), 't9 tb kt-yt') + lab([P[0], (T1[1] + P[1]) / 2], -5, 3.5, dez(c * yr), 't9 tb kt-yt', 'end');
+    }
+    if (step === 4 || o.res) {
+      s += L(P, [P[0], 0], 'kt-r') + L(P, [0, P[1]], 'kt-r');
+      s += lab([P[0], 0], 0, 14, dez(P[0]), 't10 tb kt-vt') + lab([0, P[1]], -7, 3.5, dez(P[1]), 't10 tb kt-vt', 'end');
+    }
+    s += `<circle class="kt-p" cx="${f(X(P[0]))}" cy="${f(Y(P[1]))}" r="3.6"/>` + lab(P, 7, -6, 'P', 't12 tb', 'start');
+    return svg(W, H, s, 'kt');
+  };
+
   D.steuer = (o) => {
     const B = (i, x, y, w, h, txt, ex) => {
       let g = `<rect class="blk" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>`;
